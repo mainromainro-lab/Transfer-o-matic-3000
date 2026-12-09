@@ -36,7 +36,9 @@ jobs:
         run: >
           python -m PyInstaller --noconfirm --clean --windowed
           --name "TRANSFER-O-MATIC 3000"
+          --icon "icone\icone.ico"
           --add-data "ui;ui"
+          --add-data "icone\icone.ico;icone"
           --add-binary "bin\ffmpeg.exe;bin" --add-binary "bin\ffprobe.exe;bin"
           app.py
 

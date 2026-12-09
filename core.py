@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import appareil
 
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.0-beta"
+VERSION = "0.7.1-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}

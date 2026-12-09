@@ -479,7 +479,17 @@ def main():
                                 width=int(1280 * scale) + 16, height=int(760 * scale) + 39,
                                 resizable=False, background_color="#ECE9E3")
     api._window = win
-    webview.start(debug="--debug" in sys.argv)
+    # icône : .ico sous Windows (fenêtre + barre des tâches), png ailleurs (Dock du Mac)
+    icone = core.resource("icone", "icone.ico" if os.name == "nt" else "icone-1024.png")
+    if os.name == "nt" and not getattr(sys, "frozen", False):
+        try:   # lancé avec lancer.bat : sa propre case dans la barre des tâches, pas celle de Python
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("KRIV.TransferOMatic3000")
+        except Exception:
+            pass
+    import inspect
+    opts = {"icon": icone} if "icon" in inspect.signature(webview.start).parameters else {}
+    webview.start(debug="--debug" in sys.argv, **opts)
 
 
 if __name__ == "__main__":

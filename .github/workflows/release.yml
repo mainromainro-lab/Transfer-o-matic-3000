@@ -42,6 +42,10 @@ jobs:
           --add-binary "bin\ffmpeg.exe;bin" --add-binary "bin\ffprobe.exe;bin"
           app.py
 
+      - name: Config .NET a cote de l'exe
+        shell: pwsh
+        run: Copy-Item exe.config "dist\TRANSFER-O-MATIC 3000\TRANSFER-O-MATIC 3000.exe.config"
+
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path "dist\TRANSFER-O-MATIC 3000" -DestinationPath "TRANSFER-O-MATIC-3000-windows.zip"

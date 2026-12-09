@@ -462,7 +462,23 @@ class Api:
         return self._history.items
 
 
+def _debloquer_dll():
+    """Exe dézippé depuis Internet : Windows marque chaque fichier « venant d'Internet »
+    et .NET refuse alors de charger Python.Runtime.dll (erreur pythonnet au lancement).
+    On enlève cette marque sur les fichiers livrés avec l'appli, comme « Débloquer »."""
+    if os.name != "nt" or not getattr(sys, "frozen", False):
+        return
+    for racine, _, fichiers in os.walk(getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))):
+        for f in fichiers:
+            if f.lower().endswith((".dll", ".pyd", ".exe")):
+                try:
+                    os.remove(os.path.join(racine, f) + ":Zone.Identifier")
+                except OSError:
+                    pass
+
+
 def main():
+    _debloquer_dll()
     import webview
     api = Api()
     ui = core.resource("ui", "index.html")

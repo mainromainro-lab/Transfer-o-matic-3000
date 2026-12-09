@@ -17,6 +17,8 @@ Pas besoin d'installer Python. Il faut Windows 10 ou 11.
 
 **Windows affiche « Windows a protégé votre ordinateur » ?** C'est normal, l'exe n'est pas signé : clique **Informations complémentaires** › **Exécuter quand même**.
 
+**Erreur « Python.Runtime » au lancement ?** Clic droit sur le zip téléchargé › **Propriétés** › coche **Débloquer** › **OK**, puis redézippe-le.
+
 ## 2. Premier lancement
 
 - Accepte l'écran d'avertissement de la bêta.

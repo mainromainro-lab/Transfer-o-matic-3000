@@ -1,0 +1,57 @@
+name: Compiler l'exe Windows
+
+# Se lance quand on publie une release sur GitHub, ou à la main (onglet Actions).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Modules Python
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: ffmpeg (vignettes + heure des videos)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg_tmp
+          New-Item -ItemType Directory -Force bin | Out-Null
+          Get-ChildItem ffmpeg_tmp -Recurse -Include ffmpeg.exe,ffprobe.exe | Copy-Item -Destination bin
+
+      - name: Fabrication de l'exe
+        run: >
+          python -m PyInstaller --noconfirm --clean --windowed
+          --name "TRANSFER-O-MATIC 3000"
+          --add-data "ui;ui"
+          --add-binary "bin\ffmpeg.exe;bin" --add-binary "bin\ffprobe.exe;bin"
+          app.py
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path "dist\TRANSFER-O-MATIC 3000" -DestinationPath "TRANSFER-O-MATIC-3000-windows.zip"
+
+      - name: Garder le zip (lancement manuel)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TRANSFER-O-MATIC-3000-windows
+          path: TRANSFER-O-MATIC-3000-windows.zip
+
+      - name: Ajouter le zip a la release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" TRANSFER-O-MATIC-3000-windows.zip --clobber

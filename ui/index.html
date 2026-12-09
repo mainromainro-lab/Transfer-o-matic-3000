@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<!-- © 2026 Romain (KRIV). Tous droits réservés. Reproduction et diffusion interdites sans accord écrit. -->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>TRANSFER-O-MATIC 3000</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@600&family=Inter+Tight:wght@300;400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#ECE9E3;color:#1E1E1C;font:15px/1.45 'Inter Tight','Segoe UI',system-ui,sans-serif;user-select:none}
+input,select,textarea{user-select:text}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.m{font-family:'JetBrains Mono',Consolas,monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#625E57}
+.mono{font-family:'JetBrains Mono',Consolas,monospace}
+#app{position:relative;width:1280px;height:760px;display:flex;flex-direction:column}
+#top{flex:none;height:52px;padding:0 20px 0 28px;border-bottom:1px solid rgba(30,30,28,.12);display:flex;align-items:center;gap:24px}
+#top .brand{font-family:'Exo 2','Segoe UI',sans-serif;font-weight:600;letter-spacing:.08em;font-size:17px;flex:none}
+#steps{display:flex;gap:16px;align-items:center;flex:1;justify-content:center}
+#steps .done{color:#1E1E1C;border-bottom:1px solid rgba(30,30,28,.25);cursor:pointer}
+#steps .cur{color:#1E1E1C;background:rgba(30,30,28,.07);padding:5px 10px;border-radius:999px}
+#steps .todo{color:#A39C94}
+#menu{display:flex;gap:2px;align-items:center;flex:none;padding-left:16px;border-left:1px solid rgba(30,30,28,.12)}
+#menu button{border:none;background:transparent;font-size:13px;padding:6px 12px;border-radius:999px}
+#menu button.on{background:#1E1E1C;color:#ECE9E3}
+#menu .q{margin-left:6px;width:30px;height:30px;padding:0;border:1px solid rgba(30,30,28,.25)}
+#body{flex:1;min-height:0;display:flex}
+#panel{flex:none;width:400px;position:relative;overflow:hidden;background:#0A0F1E;color:#fff;padding:34px;display:flex;flex-direction:column;justify-content:space-between}
+#panel canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(1px) saturate(1.06);transform:scale(1.02)}
+#panel .grain{position:absolute;inset:0;width:100%;height:100%;opacity:.48;mix-blend-mode:soft-light;pointer-events:none}
+.chip{position:relative;align-self:flex-start;background:rgba(255,255,255,.08);color:#E9EEF5;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16)}
+.pbox{position:relative;background:rgba(5,8,16,.32);border-radius:16px;padding:18px 20px 20px;margin:0 -6px;backdrop-filter:blur(6px)}
+.pbig{font-size:96px;font-weight:300;letter-spacing:-.05em;line-height:.9}
+.plabel{font-size:28px;font-weight:300;letter-spacing:-.02em;margin-top:8px}
+#content{flex:1;min-width:0;border-left:1px solid rgba(30,30,28,.12);background:#F1EEE9;display:flex;flex-direction:column;overflow:hidden}
+.head{flex:none;padding:26px 36px 18px}
+.head h1{margin:8px 0 0;font-size:38px;font-weight:300;letter-spacing:-.03em;line-height:1.05}
+.head p{margin:8px 0 0;color:#4A4843}
+.scroll{flex:1;min-height:0;overflow-y:auto;border-top:1px solid rgba(30,30,28,.12)}
+.foot{flex:none;border-top:1px solid rgba(30,30,28,.12);padding:16px 36px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+.sec{padding:18px 36px;border-bottom:1px solid rgba(30,30,28,.08)}
+.btn{height:46px;padding:0 22px;border-radius:999px;border:1px solid rgba(30,30,28,.3);background:transparent;font-size:15px}
+.btn.dark{background:#1E1E1C;color:#ECE9E3;border-color:#1E1E1C}
+.btn.dark:disabled{background:#B9B4AB;border-color:#B9B4AB;cursor:not-allowed}
+.btn.sm{height:34px;padding:0 14px;font-size:13px}
+.pill{height:38px;padding:0 16px;border-radius:999px;border:1px solid rgba(30,30,28,.25);background:transparent;font-size:14px}
+.pill.on{background:#1E1E1C;color:#ECE9E3;border-color:#1E1E1C}
+.pill.dash{border-style:dashed;color:#625E57}
+.in{height:40px;border:none;border-bottom:1px solid rgba(30,30,28,.35);background:transparent;font-size:17px;padding:0 2px;outline:none}
+.in:focus{border-bottom-color:#1E1E1C}
+.card{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px solid rgba(30,30,28,.14);border-radius:12px;background:#F6F4F0;margin-bottom:10px}
+.card.off{opacity:.55}
+.det{margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(30,30,28,.045)}
+.warn{color:#C2360F}.ok{color:#1F7A4D}
+.dot{width:8px;height:8px;border-radius:50%;background:#FF5A1F;flex:none;display:inline-block}
+.grid{display:grid;gap:14px}
+.thumb{border-radius:3px;position:relative;overflow:hidden;background:#2A2F3A center/cover no-repeat}
+.thumb.ld{background-image:linear-gradient(100deg,#2A2F3A 30%,#3A404C 50%,#2A2F3A 70%)!important;background-size:300% 100%!important;animation:ld 1.4s linear infinite}@keyframes ld{from{background-position:100% 0}to{background-position:0 0}}
+.thumb span{position:absolute;left:8px;bottom:8px;color:#fff;background:rgba(10,15,30,.55);padding:2px 6px;border-radius:4px}
+.cat{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid rgba(30,30,28,.22);background:transparent;color:#625E57}
+.cat.on{background:#1E1E1C;border-color:#1E1E1C;color:#ECE9E3}
+.cat small{font-family:'JetBrains Mono',monospace;font-size:10px;opacity:.55;margin-right:5px}
+.tree div{display:flex;gap:10px;padding:4px 0;border-bottom:1px solid rgba(30,30,28,.06);font-family:'JetBrains Mono',monospace;font-size:12px}
+.tree .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree .s{flex:none;color:#8C877F}
+.bar{height:10px;border-radius:999px;background:rgba(30,30,28,.08);display:flex;overflow:hidden}
+#drawer{position:absolute;top:52px;right:0;bottom:0;width:420px;background:#F6F4F0;border-left:1px solid rgba(30,30,28,.15);z-index:21;display:none;flex-direction:column;box-shadow:-12px 0 40px rgba(10,15,30,.12)}
+#veil{position:absolute;inset:52px 0 0 0;background:rgba(10,15,30,.25);z-index:20;display:none}
+.faq button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:12px;padding:12px 0;background:transparent;border:none;border-top:1px solid rgba(30,30,28,.1);font-size:15px}
+.faq p{margin:0 0 12px;font-size:14px;color:#4A4843}
+.empty{padding:50px 36px;color:#625E57;font-size:16px}
+.hold{position:relative;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="app">
+<header id="top">
+<span class="brand" data-act="back" style="cursor:pointer" title="Retour à l'import">TRANSFER-O-MATIC 3000</span>
+<nav id="steps" aria-label="Étapes"></nav>
+<nav id="menu" aria-label="Menu">
+<button data-go="history">Historique</button><button data-go="gear">Matériel</button><button data-go="settings">Réglages</button><button class="q" data-act="help" aria-label="Aide">?</button>
+</nav>
+</header>
+<div id="body">
+<section id="panel">
+<canvas id="cv" width="400" height="708" aria-hidden="true"></canvas>
+<svg class="grain" aria-hidden="true"><filter id="gr"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="5403" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#gr)"/></svg>
+<span class="m chip" id="pchip"></span>
+<div class="pbox" id="ptext"></div>
+</section>
+<main id="content"></main>
+</div>
+<div id="veil" data-act="help"></div>
+<aside id="drawer" aria-label="Aide"></aside>
+</div>
+
+<script>
+{
+/* ============ moteur des dégradés liquides (même calcul que l'atelier) ============ */
+const GR = {"grain":48,"steps":{
+"accueil":{"warp":1.05,"scale":0.3,"bands":2,"angle":319,"seed":39,"ink":"#FFFFFF","stops":[{"c":"#FFC27A","p":0},{"c":"#FF7A1F","p":0.25},{"c":"#C8361E","p":0.508130081300813},{"c":"#0A0F1E","p":0.7815964523281597},{"c":"#2AA3B8","p":1}],"panX":0,"panY":0,"calm":0.29,"spread":1.72},
+"session":{"stops":[{"c":"#ffc27a","p":0},{"c":"#ff7a1f","p":0.25},{"c":"#c8361e","p":0.5},{"c":"#0a0f1e","p":0.75},{"c":"#2aa3b8","p":1}],"ink":"#FFFFFF","warp":0.93,"bands":1.66,"angle":179,"seed":42,"scale":0.43,"panX":0,"panY":0,"calm":0.67,"spread":2},
+"tri":{"stops":[{"c":"#ffc27a","p":0},{"c":"#ff7a1f","p":0.201},{"c":"#c8361e","p":0.436},{"c":"#0a0f1e","p":0.707},{"c":"#2aa3b8","p":1}],"ink":"#FFFFFF","warp":0.8,"bands":1.29,"angle":135,"seed":53,"scale":0.43,"panX":0,"panY":0,"calm":0.73,"spread":1.46},
+"apercu":{"stops":[{"c":"#ffc27a","p":0},{"c":"#ff7a1f","p":0.176},{"c":"#c8361e","p":0.404},{"c":"#0a0f1e","p":0.655210643015521},{"c":"#2aa3b8","p":1}],"ink":"#FFFFFF","warp":0.44,"bands":1.32,"angle":153,"seed":37,"scale":0.3,"panX":0,"panY":0,"calm":0.18,"spread":1.47},
+"termine":{"stops":[{"c":"#ffc27a","p":0},{"c":"#ff7a1f","p":0.151},{"c":"#c8361e","p":0.372},{"c":"#0a0f1e","p":0.664},{"c":"#2aa3b8","p":1}],"ink":"#FFFFFF","warp":0,"bands":1.1,"angle":90,"seed":37,"scale":0.3,"panX":0,"panY":0,"calm":0,"spread":1.45},
+"reglages":{"stops":[{"c":"#22c1dd","p":0.08019216555801921},{"c":"#000000","p":0.5236511456023651},{"c":"#e43f25","p":0.9050258684405026}],"ink":"#FFFFFF","warp":0.15,"bands":1,"angle":32,"seed":10,"scale":0.3,"panX":0,"panY":0,"calm":0,"spread":2}}};
+const LQ=(()=>{const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t),sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
+const hex=c=>{const n=parseInt(c.slice(1),16);return[n>>16&255,n>>8&255,n&255]};
+const perm=new Uint8Array(512);{let s=1234567;const p=[...Array(256).keys()];for(let i=255;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[p[i],p[j]]=[p[j],p[i]]}for(let i=0;i<512;i++)perm[i]=p[i&255]}
+const G=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1]];
+const noise=(x,y)=>{const X=Math.floor(x),Y=Math.floor(y),fx=x-X,fy=y-Y,xi=X&255,yi=Y&255,g=(i,j,dx,dy)=>{const v=G[perm[i+perm[j]]&7];return v[0]*dx+v[1]*dy},u=fx*fx*fx*(fx*(fx*6-15)+10),v=fy*fy*fy*(fy*(fy*6-15)+10);return lerp(lerp(g(xi,yi,fx,fy),g(xi+1,yi,fx-1,fy),u),lerp(g(xi,yi+1,fx,fy-1),g(xi+1,yi+1,fx-1,fy-1),u),v)};
+const fbm=(x,y)=>noise(x,y)*.6+noise(x*2.03+7.1,y*2.03+3.3)*.28+noise(x*4.01+1.7,y*4.01+9.2)*.12;
+const lut=stops=>{const L=new Float32Array(3072),s=[...stops].sort((a,b)=>a.p-b.p).map(x=>({p:x.p,c:hex(x.c)}));for(let i=0;i<1024;i++){const t=i/1023;let k=0;while(k<s.length-1&&s[k+1].p<t)k++;let c;if(t<=s[0].p)c=s[0].c;else if(k>=s.length-1)c=s[s.length-1].c;else{const a=s[k],b=s[k+1],f=ease((t-a.p)/Math.max(1e-4,b.p-a.p));c=a.c.map((v,j)=>v+(b.c[j]-v)*f)}L[i*3]=c[0];L[i*3+1]=c[1];L[i*3+2]=c[2]}return L};
+const K=.14,fold=t=>{t=t-2*Math.floor(t/2);let x=t>1?2-t:t;if(x>1-K){const d=1-x;x=x-(K-d)*(K-d)/(2*K)}else if(x<K){x=x+(K-x)*(K-x)/(2*K)}return x};
+const fields=(st,W,H)=>{const n=W*H,rx=new Float32Array(n),ry=new Float32Array(n),ar=W/H,sc=st.scale,ox=st.seed*1.37+st.panX,oy=st.seed*.71+st.panY;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const px=i/W*ar,py=j/H,o=j*W+i,qx=fbm(px*sc+ox,py*sc+oy),qy=fbm(px*sc+ox+5.2,py*sc+oy+1.3);rx[o]=fbm(px*sc+3*qx+1.7+ox,py*sc+3*qy+9.2+oy);ry[o]=fbm(px*sc+3*qx+8.3+ox,py*sc+3*qy+2.8+oy)}return{W,H,rx,ry}};
+const params=(a,b,t)=>{const o={};for(const k of['warp','bands','angle','seed','scale','panX','panY','calm','spread'])o[k]=lerp(a[k],b[k],t);return o};
+const paint=(cv,st,F,F2,e,L)=>{const W=F.W,H=F.H;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const ctx=cv.getContext('2d'),img=ctx.createImageData(W,H),d=img.data;L=L||lut(st.stops);
+const ar=W/H,ang=st.angle*Math.PI/180,dx=Math.cos(ang),dy=Math.sin(ang),wp=st.warp,bd=st.bands,half=(Math.abs(dx)*ar*.5+Math.abs(dy)*.5)*(st.spread||1);let sd=10167285;
+for(let j=0;j<H;j++){const py=j/H,cy=st.calm*sm(.6,.8,py);for(let i=0;i<W;i++){const o=j*W+i,u=i/W,px=u*ar,rx=F2?F.rx[o]+(F2.rx[o]-F.rx[o])*e:F.rx[o],ry=F2?F.ry[o]+(F2.ry[o]-F.ry[o])*e:F.ry[o],w=wp*(1-cy*(1-sm(.7,.95,u)))*1.6;
+let t=fold((((px+w*rx-ar*.5)*dx+(py+w*ry-.5)*dy)/(2*half)+.5)*bd);const ft=Math.max(0,Math.min(1,t))*1023,k0=Math.floor(ft),k1=Math.min(1023,k0+1),f=ft-k0,a=k0*3,b=k1*3,q=o*4;
+sd=(sd*1103515245+12345)&0x7fffffff;const n1=sd/0x7fffffff;sd=(sd*1103515245+12345)&0x7fffffff;const dt=n1+sd/0x7fffffff-1;
+d[q]=L[a]+(L[b]-L[a])*f+dt;d[q+1]=L[a+1]+(L[b+1]-L[a+1])*f+dt;d[q+2]=L[a+2]+(L[b+2]-L[a+2])*f+dt;d[q+3]=255}}ctx.putImageData(img,0,0)};
+const mixL=(A,B,e)=>{const L=new Float32Array(3072);for(let i=0;i<3072;i++)L[i]=A[i]+(B[i]-A[i])*e;return L};
+return{lut,fields,params,paint,mixL,ease}})();
+const FC={},LC={};
+const fieldsOf=k=>FC[k]||(FC[k]=LQ.fields(GR.steps[k],400,708));
+const lutOf=k=>LC[k]||(LC[k]=LQ.lut(GR.steps[k].stops));
+let curGrad='';
+function grad(k){if(k===curGrad)return;curGrad=k;const cv=document.getElementById('cv');setTimeout(()=>LQ.paint(cv,GR.steps[k],fieldsOf(k),null,0,lutOf(k)),0)}
+function gradMix(e){const cv=document.getElementById('cv');curGrad='';LQ.paint(cv,LQ.params(GR.steps.apercu,GR.steps.termine,e),fieldsOf('apercu'),fieldsOf('termine'),e,LQ.mixL(lutOf('apercu'),lutOf('termine'),e))}
+
+/* ============ pont vers Python ============ */
+let API=null;
+const ready=new Promise(res=>{const go=()=>{API=window.pywebview?window.pywebview.api:window.MOCK_API;res()};if(window.pywebview&&window.pywebview.api)go();else{window.addEventListener('pywebviewready',go);setTimeout(()=>{if(!API&&window.MOCK_API)go()},400)}});
+const call=async(fn,...a)=>{await ready;try{return await API[fn](...a)}catch(e){console.error(fn,e);toast('Erreur : '+fn);return null}};
+
+/* ============ état ============ */
+const S={camFrames:{},known:{},screen:'home',cfg:null,sources:[],sel:{},days:{},cats:{},pair:null,summary:null,copy:null,result:null,history:[],filter:'Tout',size:'M',help:false,faq:-1,reimport:false,gear:null,thumbs:{},hover:null,showAll:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const go=sc=>{S.screen=sc;render()};
+const MENU=['history','gear','settings'];
+const backTarget=()=>S.back&&!MENU.includes(S.back)&&!['welcome','copie','done','beta'].includes(S.back)?S.back:'home';
+const BACKLBL={home:'au dépôt',session:'à la session',tri:'au tri',apercu:'à l\'aperçu'};
+const backBtn=()=>`<button class="btn" data-back="1">← Retour ${BACKLBL[backTarget()]||'au dépôt'}</button>`;
+const goBack=()=>{const b=backTarget();S.back=null;S.help=false;go(b)};
+const fmtGB=b=>b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' Go':b>=1e6?Math.round(b/1e6)+' Mo':Math.max(1,Math.round(b/1e3))+' Ko';
+const fmtDur=s=>{s=Math.round(s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h${String(m).padStart(2,'0')}`:`${m} min`};
+const fmtDay=d=>{const x=new Date(d+'T12:00:00');return x.toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'2-digit'})};
+const hhmm=iso=>iso?iso.slice(11,16):'';
+async function diagText(){const te=await call('thumb_errors');return JSON.stringify({version:S.cfg.version,root:S.cfg.root,frames:S.cfg.frames,ffmpeg:S.cfg.ffmpeg,ffprobe:S.cfg.ffprobe,thumbErrors:te,sources:S.sources.map(s=>({label:s.label,kind:s.kind,status:s.status,count:s.count,new:s.new,job:s.job&&{done:s.job.done,total:s.job.total,errors:s.job.errors,msgs:s.job.msgs},device:s.auto&&s.auto.devices.map(g=>g.device+':'+g.count)})),depot:S.deps.map(d=>({label:d.label,status:d.status,count:d.count,role:d.role,frame:d.frame})),copy:S.copy&&{done:S.copy.done,total:S.copy.total,errors:S.copy.results.filter(r=>r.status!=='vérifié'&&r.status!=='ignoré')}})}
+let toastT=0;function toast(t){let el=$('toast');if(!el){el=document.createElement('div');el.id='toast';el.style.cssText='position:absolute;left:50%;bottom:24px;transform:translateX(-50%);background:#1E1E1C;color:#ECE9E3;padding:10px 18px;border-radius:999px;z-index:40;font-size:14px';$('app').appendChild(el)}el.textContent=t;el.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',2600)}
+
+/* ============ barre du haut ============ */
+const STEPS=[['home','01 dépôt'],['session','02 session'],['tri','03 tri'],['apercu','04 aperçu'],['copie','05 rangement']];
+const stepIndex={home:0,session:1,tri:2,apercu:3,copie:4,done:4};
+function renderTop(){const lock=S.screen==='beta';$('steps').style.visibility=$('menu').style.visibility=lock?'hidden':'visible';const i=stepIndex[S.screen];const locked=S.screen==='copie';
+  $('steps').innerHTML=STEPS.map(([k,l],j)=>i===undefined?`<span class="m todo">${l}</span>`:j<i&&!locked&&!(k==='tri'&&!hasCam())?`<span class="m done" data-go="${k}">✓ ${l}</span>`:j===i?`<span class="m cur">— ${l}</span>`:`<span class="m todo">${l}</span>`).join('');
+  document.querySelectorAll('#menu [data-go]').forEach(b=>b.classList.toggle('on',b.dataset.go===S.screen||(b.dataset.go==='gear'&&S.screen==='gear')))}
+function panel(chip,big,label,line){$('pchip').textContent='↗ '+chip;$('ptext').innerHTML=`<div class="pbig">${esc(big)}</div><div class="plabel">${esc(label)}</div>${line?`<div class="m" style="color:#C9D3E0;margin-top:14px">${esc(line)}</div>`:''}`}
+
+/* ============ sélection ============ */
+/* 0.7 : on organise ce qui est dans le dépôt (les cartes peuvent être débranchées) */
+const selSources=()=>S.deps.filter(s=>S.sel[s.id]&&S.sel[s.id].on&&['complet','incomplet'].includes(s.status));
+function ensureDep(d){if(!S.sel[d.id])S.sel[d.id]={on:true,role:d.role,frame:d.frame,dep:true}}
+const hasCam=()=>selSources().some(s=>S.sel[s.id].role==='cam');
+function payload(){return{sources:selSources().map(s=>({id:s.id,role:S.sel[s.id].role,frame:S.sel[s.id].frame})),days:{},sessions:(S.sessions||[]).map(x=>({days:x.days,spots:x.spots,session:x.session})),cats:S.cats,camframes:S.camFrames,reimport:S.reimport}}
+function ensureSel(s){const frames=S.cfg.frames;let sel=S.sel[s.id];
+  if(!sel){const f=s.frame||(frames[0]?frames[0].name:'');sel=S.sel[s.id]={on:s.status!=='déconnectée',role:'fpv',frame:f,auto:true}}
+  const a=s.auto;if(!sel.auto||sel.applied||!a||!a.role)return;sel.applied=true;
+  if(a.role==='fpv'){sel.role='fpv';if(a.frame)sel.frame=a.frame;else if(a.choices.length>1){sel.frame='';sel.ask=a.choices}}
+  else{sel.role='cam';sel.frame=a.frame||S.cfg.cam_mount||''}}
+const needFrame=()=>selSources().some(s=>S.sel[s.id].role==='fpv'&&!S.sel[s.id].frame);
+/* appareil reconnu : ce qu'on affiche sur la carte de la source */
+function detHtml(s){const a=s.auto,sel=S.sel[s.id];if(!a||s.status!=='prête')return '';
+  const devs=a.devices.filter(g=>g.device);if(!devs.length)return `<div class="det"><span class="m">appareil non reconnu</span> <span style="color:#625E57;font-size:13px">indique d'où vient cette source ci-dessous</span></div>`;
+  const sn=g=>g.short?` <span class="mono" style="font-size:12px;color:#625E57">n° ${esc(g.short)}</span>`:'';
+  const main=devs[0];let h=`<div class="det"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="m" style="color:#1F7A4D">✓ reconnu</span><span style="font-size:15px;font-weight:500">${esc(main.label)}</span>${sn(main)}`;
+  if(a.how==='serial'&&a.frame)h+=`<span class="m">· unité de ${esc(a.frame)}</span>`;
+  h+='</div>';
+  if(a.mixed)h+=`<div style="font-size:13px;color:#625E57;margin-top:4px">Mélange : ${devs.map(g=>`${g.count} × ${esc(g.label)}${g.short?' '+esc(g.short):''}`).join(' · ')}</div>`;
+  if(sel.ask&&sel.ask.length)h+=`<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="font-size:13px">Cette unité passe d'une frame à l'autre. Elle était sur :</span>${sel.ask.map(f=>`<button class="pill ${sel.frame===f?'on':''}" style="height:30px;font-size:13px" data-src-pick="${s.id}" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>`;
+  else if(a.role==='fpv'&&a.new_unit&&sel.role==='fpv'&&sel.frame&&a.serial)h+=`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="font-size:13px;color:#625E57">Unité pas encore associée à une frame.</span><button class="pill" style="height:30px;font-size:13px" data-link-unit="${esc(a.serial)}" data-v="${esc(sel.frame)}">Associer à ${esc(sel.frame)}</button></div>`;
+  else if(a.role==='cam'&&a.serial&&!a.frame&&sel.role==='cam'&&sel.frame&&main.family==='action')h+=`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="font-size:13px;color:#625E57">Cette caméra est toujours sur ${esc(sel.frame)} ?</span><button class="pill" style="height:30px;font-size:13px" data-link-unit="${esc(a.serial)}" data-v="${esc(sel.frame)}">Oui, l'associer</button></div>`;
+  const dest=sel.role==='fpv'?(sel.frame?`RUSH ${esc(FOLD(sel.frame))}\\ <span style="color:#625E57">· vols numérotés</span>`:'<span style="color:#A3402A">choisis la frame</span>'):`${sel.frame?'action cam sur '+esc(sel.frame):'caméra à la main'} <span style="color:#625E57">· tu la tries à l'étape 03</span>`;
+  h+=`<div class="mono" style="font-size:12px;margin-top:6px">→ ${dest}</div>`;
+  return h+'</div>'}
+
+/* ============ écrans ============ */
+const R={};
+/* message de la version de test : modifiable ici */
+const TEST_MSG={signature:'Romain',contact:''};
+R.beta=()=>{grad('accueil');$('pchip').textContent='↗ version de test';$('ptext').innerHTML='<div style="font-size:60px;font-weight:300;line-height:.95;text-transform:uppercase">Version<br>de test</div><div class="m" style="color:#C9D3E0;margin-top:14px">'+esc(S.cfg.version)+'</div>';
+  const li=(t,d)=>`<div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid rgba(30,30,28,.08)"><span class="dot" style="margin-top:8px"></span><div><div style="font-size:16px">${t}</div><div style="color:#4A4843;font-size:14px;margin-top:2px">${d}</div></div></div>`;
+  return `<div class="head"><span class="m">avant de commencer</span><h1>Bienvenue, et merci de tester</h1><p>TRANSFER-O-MATIC 3000 est un premier jet : il marche, mais il peut encore y avoir quelques bugs.</p></div>
+  <div class="scroll"><div class="sec" style="padding-top:6px">
+  ${li('Rien n\'est jamais effacé','L\'appli copie seulement. La suppression est désactivée : tes cartes et tes unités restent intactes, tu les vides toi-même.')}
+  ${li('Un bug, un truc bizarre ?','Fais-le-moi remonter avec le formulaire de retours : bouton « ? » en haut à droite, puis « Bug ou idée ? ». Joins une capture si possible.')}
+  ${li('Une idée, une suggestion ?','Avec grand plaisir, on en discute.')}
+  ${li('Garde-la pour toi','Merci de ne pas diffuser l\'appli : c\'est une version de test, réservée à quelques pilotes.')}
+  </div><div class="sec" style="color:#4A4843">${TEST_MSG.contact?`Pour me joindre : <b style="font-weight:500;color:#1E1E1C">${esc(TEST_MSG.contact)}</b><br>`:''}Bons vols !<br>${esc(TEST_MSG.signature)}</div></div>
+  <div class="foot"><span class="m">ce message ne s'affiche qu'une fois</span><button class="btn dark" data-act="beta-ok">J'accepte →</button></div>`};
+R.welcome=()=>{grad('accueil');panel('premier lancement','','',''); $('ptext').innerHTML='<div style="font-size:60px;font-weight:300;line-height:.95;text-transform:uppercase">Welcome<br>aboard</div>';
+  const root=S.cfg.root;
+  return `<div class="head"><span class="m">premier lancement · étape 1 sur 2</span><h1>On part de zéro</h1><p>Où ranger tes rushs ? Tout sera créé dans ce dossier.</p></div>
+  <div class="scroll"><div class="sec"><span class="m">dossier des rushs</span><div style="display:flex;gap:14px;align-items:center;margin-top:10px"><span class="mono" style="flex:1;font-size:14px">${esc(root||'Aucun dossier choisi')}</span><button class="btn sm" data-act="pickroot">Choisir le dossier…</button></div></div>
+  <div class="sec" style="color:#4A4843">Cette version de test <b>copie seulement</b> : rien n'est jamais déplacé ni effacé sur tes cartes. Chaque fichier copié est relu et comparé à l'original.</div></div>
+  <div class="foot"><span class="m">version ${esc(S.cfg.version)}</span><button class="btn dark" data-act="welcome-next" ${root?'':'disabled'}>Continuer →</button></div>`};
+
+const FORMES=['5" freestyle','5" long range','3.5" cinewhoop','3" cinewhoop','2.5" toothpick','7" long range','10" cinelifter'];
+const CAMS=['DJI Osmo Action 6','DJI Osmo Action 5 Pro','DJI Osmo Action 4','GoPro HERO13','GoPro HERO12','GoPro naked','Insta360 Go Ultra','Insta360 X5','Caddx Peanut','RunCam Thumb 2'];
+function unitOpts(fam,dev,cur){const U=S.cfg.units||{},D=S.cfg.devices||{};const list=Object.entries(U).filter(([sn,u])=>(D[u.device]||{}).family===fam&&(!dev||u.device===dev)).sort((a,b)=>a[1].last<b[1].last?1:-1);
+  return `<option value="">${list.length?'— aucun —':'pas encore vu'}</option>`+list.map(([sn,u])=>`<option value="${esc(sn)}" ${sn===cur?'selected':''}>${esc(sn)} · vu le ${esc(u.last.slice(8,10)+'/'+u.last.slice(5,7))}</option>`).join('')+(cur&&!U[cur]?`<option value="${esc(cur)}" selected>${esc(cur)}</option>`:'')}
+function frameCard(f,i,V){const lab=t=>`<span class="m" style="display:block;margin-bottom:2px">${t}</span>`;
+  return `<div style="border:1px solid rgba(30,30,28,.14);border-radius:12px;background:#F6F4F0;padding:12px 16px;margin-bottom:10px">
+  <div style="display:grid;grid-template-columns:1.1fr 1fr 210px 32px;gap:14px;align-items:end">
+  <label>${lab('frame')}<input class="in" data-gear-name="${i}" value="${esc(f.name)}" placeholder="NOM DE LA FRAME" style="text-transform:uppercase;width:100%;font-weight:500"></label>
+  <label>${lab('nom dans les dossiers')}<input class="in" data-gear-folder="${i}" value="${esc(f.folder&&f.folder!==f.name?f.folder:'')}" placeholder="${esc(f.name||'= nom de la frame')}" style="text-transform:uppercase;width:100%"></label>
+  <label>${lab('vtx · '+esc(V[f.vtx]?.store||''))}<select class="in" data-gear-vtx="${i}" style="font-size:15px;width:100%">${Object.entries(V).map(([k,v])=>`<option value="${k}" ${k===f.vtx?'selected':''}>${esc(v.label)}</option>`).join('')}</select></label>
+  <button class="pill" style="width:32px;height:32px;padding:0" data-gear-del="${i}" aria-label="Retirer">×</button></div>
+  <div style="display:grid;grid-template-columns:1.1fr 1fr 210px 32px;gap:14px;align-items:end;margin-top:6px">
+  <label>${lab('châssis · carbone')}<input class="in" data-gear-f="chassis" data-i="${i}" value="${esc(f.chassis||'')}" placeholder="ex. Apex 5 HD, Pavo 20 Pro…" style="width:100%;font-size:15px"></label>
+  <label>${lab('forme')}<input class="in" list="formes" data-gear-f="forme" data-i="${i}" value="${esc(f.forme||'')}" placeholder='ex. 5" freestyle' style="width:100%;font-size:15px"></label>
+  <label>${lab('n° de série du vtx')}${['O3','O4','O4P'].includes(f.vtx)?`<select class="in" data-gear-f="serial" data-i="${i}" style="width:100%;font-size:13px">${unitOpts('fpv',f.vtx,f.serial)}</select>`:'<span class="m" style="display:block;padding:12px 0">non lu sur ce vtx</span>'}</label><span></span></div>
+  <div style="display:grid;grid-template-columns:1.1fr 1fr 210px 32px;gap:14px;align-items:end;margin-top:6px">
+  <label>${lab('caméra embarquée · option')}<input class="in" list="cams" data-gear-f="cam" data-i="${i}" value="${esc(f.cam||'')}" placeholder="aucune" style="width:100%;font-size:15px"></label>
+  ${f.cam?`<label>${lab('n° de série de la caméra')}<select class="in" data-gear-f="cam_serial" data-i="${i}" style="width:100%;font-size:13px">${unitOpts('action','',f.cam_serial)}</select></label>`:'<span></span>'}<span></span><span></span></div></div>`}
+R.gear=()=>{grad('accueil');if(!S.gear)S.gear={frames:S.cfg.frames.length?S.cfg.frames.map(f=>({...f})):[{name:'',vtx:'O3'}],cams:{...S.cfg.cams}};
+  const first=!S.cfg.onboarded;$('pchip').textContent='↗ '+(first?'premier lancement':'matériel');$('ptext').innerHTML='<div style="font-size:60px;font-weight:300;line-height:.95;text-transform:uppercase">Welcome<br>aboard</div>';
+  const V=S.cfg.vtx,g=S.gear;
+  const C=[['action','Action cam','GoPro, Insta360…'],['tel','Téléphone','par dossier'],['dvr','Lunettes','enregistrement DVR'],['autre','Autre caméra','']];
+  return `<div class="head"><span class="m">${first?'premier lancement · étape 2 sur 2':'matériel'}</span><h1>Ton matériel.</h1><p>Déclare chaque frame avec sa config. Le n° de série du VTX permet de la reconnaître dès que tu branches.<br>Deux frames peuvent partager un même nom de dossier (ex. deux Apex → APEX).</p></div>
+  <div class="scroll"><div class="sec">${g.frames.map((f,i)=>frameCard(f,i,V)).join('')}
+  <button class="pill dash" style="margin-top:4px" data-act="gear-add">+ Ajouter une frame</button>
+  <datalist id="formes">${FORMES.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><datalist id="cams">${CAMS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+  <div class="m" style="margin-top:12px;text-transform:none;letter-spacing:0;font-size:12px">Les n° de série apparaissent ici dès que l'appli a lu une carte ou une unité. Une même unité sur deux frames ? Mets-la sur les deux : l'appli te demandera laquelle au branchement.</div></div>
+  <div class="sec"><span class="m">autres caméras · coche ce que tu utilises</span><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">${C.map(([k,l,h])=>`<button class="pill ${g.cams[k]?'on':''}" data-gear-cam="${k}">${l} <span style="opacity:.6;font-size:12px">${h}</span></button>`).join('')}</div></div></div>
+  <div class="foot">${first?'<button class="btn" data-go="welcome">← Retour</button>':backBtn()}<span class="m">${g.frames.filter(f=>f.name.trim()).length} frame(s)</span><button class="btn dark" data-act="gear-save">${first?'Terminer':'Enregistrer'}</button></div>`};
+
+R.home=()=>{grad('accueil');const srcs=S.sources.filter(s=>s.status!=='déconnectée');srcs.forEach(ensureSel);S.deps.forEach(ensureDep);
+  const sel=selSources(),nVid=sel.reduce((a,s)=>a+s.count,0),busy=srcs.some(s=>s.job&&s.job.running);
+  panel('dépôt du jour',String(sel.length),sel.length>1?'sources déposées':'source déposée',sel.length?`${nVid} vidéos · ${fmtGB(sel.reduce((a,s)=>a+s.bytes,0))} · copiées et vérifiées`:'branche une carte ou une unité');
+  const frames=S.cfg.frames;
+  const roleSel=(s,x,attr,camAttr)=>`<span class="m">vient de</span>
+    <select ${attr}="${s.id}" class="in" style="height:34px;font-size:14px">${x.role==='fpv'&&!x.frame?'<option value="" disabled selected>— quelle frame ? —</option>':''}${frames.map(f=>`<option value="fpv:${esc(f.name)}" ${x.role==='fpv'&&x.frame===f.name?'selected':''}>${esc(f.name)} · ${esc(S.cfg.vtx[f.vtx]?.label||'')}</option>`).join('')}<option value="cam:" ${x.role==='cam'?'selected':''}>Autre caméra (à trier)</option></select>
+    ${x.role==='cam'?`<span class="m">montée sur</span><select ${camAttr}="${s.id}" class="in" style="height:34px;font-size:14px">${frames.map(f=>`<option value="${esc(f.name)}" ${x.frame===f.name?'selected':''}>${esc(f.name)}</option>`).join('')}<option value="" ${x.frame?'':'selected'}>aucune frame (à la main)</option></select>`:''}`;
+  const card=s=>{const x=S.sel[s.id],j=s.job;const lbl=s.letter?`${s.letter} ${s.label}`:s.label;
+    const kind=s.kind==='interne'?'mémoire interne':s.kind==='dossier'?'dossier':'carte';
+    const days=s.days.map(d=>`${d.day.slice(8,10)}.${d.day.slice(5,7)} · ${hhmm(d.first)} → ${hhmm(d.last)}`).join('  ·  ');
+    const old=s.count-s.new,run=j&&j.running,done=j&&j.finished&&!j.running;
+    const todo=s.to_deposit+(x.reimp?Math.max(0,old-(s.in_depot||0)):0);
+    const can=s.status==='prête'&&!run&&todo>0&&!(x.role==='fpv'&&!x.frame);
+    const fin=!run&&!todo&&(done||s.in_depot)&&!(j&&(j.errors||j.stopped));let state='';
+    if(run)state=`<div style="margin-top:12px"><div class="m">dépôt en cours · ${j.done}/${j.total} · ne débranche pas</div><div class="bar" style="height:2px;margin-top:8px"><div style="width:${Math.round(j.bytes/Math.max(1,j.bytes_total)*100)}%;background:#1E1E1C"></div></div></div>`;
+    else if(done&&(j.errors||j.stopped))state=`<div style="margin-top:12px;font-size:13px"><span class="warn">✗ dépôt incomplet</span> <span style="color:#625E57">· ${j.errors?j.errors+' fichier(s) en erreur':'arrêté'} · ce qui est déjà déposé est gardé, redépose pour finir</span>${(j.msgs||[]).slice(-3).map(t=>`<div class="mono" style="font-size:11px;color:#625E57;margin-top:4px">${esc(t)}</div>`).join('')}</div>`;
+    else if(done||(s.status==='prête'&&!todo&&s.in_depot))state=`<div class="m ok" style="margin-top:12px">✓ ${done?`déposée · ${j.total} fichier${j.total>1?'s':''} copié${j.total>1?'s':''} et vérifié${j.total>1?'s':''}`:'déjà dans le dépôt'} · tu peux débrancher</div>`;
+    return `<div class="card"><div style="flex:1;min-width:0"><div style="font-size:17px">${esc(lbl)} <span class="m" style="margin-left:6px">${kind}</span></div>
+    <div class="m" style="margin-top:3px">${s.status==='lecture'?`lecture… ${s.progress[0]}/${s.progress[1]}`:s.status==='prête'?(days||'aucune vidéo trouvée'):esc(s.status)}</div>${detHtml(s)}
+    ${run||fin?'':`<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">${roleSel(s,x,'data-src-role','data-src-camframe')}
+    ${s.manual?`<button class="btn sm" data-src-forget="${s.id}">Retirer</button>`:''}</div>
+    ${old&&s.status==='prête'&&!fin?`<label class="m" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" data-src-reimp="${s.id}" ${x.reimp?'checked':''}> ${old} déjà importé${old>1?'s':''} · les redéposer aussi</label>`:''}`}${state}</div>
+    <div style="text-align:right;flex:none">${fin?'<div class="ok" style="font-size:24px">✓</div>':`<div style="font-size:24px;font-weight:300">${run?j.total-j.done:todo}</div><div class="m">${run?'restants':'à déposer'}</div>`}
+    ${run?`<button class="btn" style="margin-top:10px" data-stopdep="${s.id}">Arrêter</button>`:todo?`<button class="btn dark" style="margin-top:10px" data-deposit="${s.id}" ${can?'':'disabled'}>Déposer →</button>`:''}</div></div>`};
+  const dep=d=>{const x=S.sel[d.id],a=d.auto||{},main=(a.devices||[]).find(g=>g.device)||{};const bad=d.status==='incomplet',run=d.status==='en cours';
+    return `<div style="display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid rgba(30,30,28,.1)"><input type="checkbox" data-src-on="${d.id}" ${x.on&&!run?'checked':''} ${run?'disabled':''} style="width:18px;height:18px;margin-top:2px;accent-color:#1E1E1C" title="à organiser maintenant">
+    <div style="flex:1;min-width:0"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="ok">✓</span><span style="font-size:15px">${esc(main.label||d.label)}</span>${main.short?`<span class="mono" style="font-size:12px;color:#625E57">${esc(main.short)}</span>`:''}<span class="m">${esc(d.letter?d.letter+' '+d.label:d.label)}</span>${bad?'<span class="m warn">incomplet · rebranche et redépose</span>':''}${run?'<span class="m">en cours…</span>':''}</div>
+    <div class="m" style="margin-top:3px">${d.days.map(x=>`${x.day.slice(8,10)}.${x.day.slice(5,7)}`).join(' · ')}</div>
+    ${run?'':`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">${roleSel(d,x,'data-dep-role','data-dep-camframe')}</div>`}</div>
+    <span class="m" style="flex:none;text-align:right">${d.count} vidéo${d.count>1?'s':''}<br>${fmtGB(d.bytes)}</span></div>`};
+  return `<div class="head"><span class="m">01 — dépôt</span><h1>Dépose tes rushs.</h1><p>Branche tes cartes une par une. Chacune est copiée et vérifiée dans le dépôt, puis tu peux la débrancher.</p></div>
+  <div class="scroll"><div class="sec"><div class="m" style="margin-bottom:10px">branché maintenant</div>${srcs.map(card).join('')||'<div class="empty" style="padding:8px 0 18px;color:#625E57">Branche une carte, une unité DJI ou une caméra : elle apparaît ici toute seule.</div>'}
+  <div style="display:flex;gap:8px"><button class="pill dash" data-act="addfolder">+ Déposer depuis un dossier (téléphone, sauvegarde…)</button><button class="pill" data-act="refresh" title="Relire les cartes branchées">↻ Actualiser</button></div></div>
+  ${S.deps.length?`<div class="sec"><div class="m" style="margin-bottom:4px">déjà dans le dépôt · ${S.deps.length} <span style="text-transform:none;letter-spacing:0">· décoche ce que tu veux garder pour plus tard</span></div>${S.deps.map(dep).join('')}</div>`:''}</div>
+  <div class="foot"><span class="m">${sel.length} source(s) à organiser · rien n'est effacé des cartes</span><button class="btn dark" data-act="to-session" ${sel.length&&frames.length&&!busy&&!needFrame()?'':'disabled'}>Tout est déposé, organiser →</button></div>`};
+
+function daysOf(){const days={};for(const s of selSources())for(const d of s.days)if(S.reimport||d.new){const x=days[d.day]||(days[d.day]={day:d.day,count:0,frames:new Set(),first:d.first,last:d.last});x.count+=S.reimport?d.count:d.new;if(S.sel[s.id].role==='fpv')x.frames.add(FOLD(S.sel[s.id].frame));x.camFrame=x.camFrame||(S.sel[s.id].role==='cam'?S.sel[s.id].frame:'');x.first=x.first<d.first?x.first:d.first;x.last=x.last>d.last?x.last:d.last}const out=Object.values(days).sort((a,b)=>a.day<b.day?-1:1);for(const x of out)if(!x.frames.size){const k=S.known[x.day];(k&&k.frames.length?k.frames:[x.camFrame]).forEach(f=>f&&x.frames.add(FOLD(f)))}return out}
+const FOLD=n=>{const f=(S.cfg.frames||[]).find(x=>x.name===n);return f&&f.folder||n};
+const prevHtml=(day,frames)=>{const v=S.days[day];return frames.map(f=>`…\\RUSH ${esc(f)}\\<b style="font-weight:500;color:#1E1E1C">${esc([day.replace(/-/g,'_'),(v.spot||'').toUpperCase(),f,v.session].filter(Boolean).join(' '))}</b>\\`).join('<br>')};
+function updPrev(day){const el=document.querySelector(`[data-prev="${day}"]`);if(el)el.innerHTML=prevHtml(day,S._dayFrames[day]||[]);document.querySelectorAll(`[data-spot="${day}"]`).forEach(b=>b.classList.toggle('on',b.dataset.v===S.days[day].spot))}
+const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const dmm=d=>`${d.slice(8,10)}.${d.slice(5,7)}`;
+const spotLabel=sp=>{const u=[...new Set(sp.map(x=>x.toUpperCase().replace(/-/g,' ').trim()).filter(Boolean))];return u.length<=2?u.join('-'):''};
+/* sessions : les jours qui se suivent sont regroupés ; on peut couper ou fusionner. Gardées tant que les jours ne changent pas. */
+function buildSessions(days){const key=days.map(d=>d.day).join(',');if(S._sk===key&&S.sessions)return;S._sk=key;const out=[];let cur=null;
+  for(const d of days){if(cur&&dayDiff(cur.days[cur.days.length-1],d.day)<=1)cur.days.push(d.day);else{cur={days:[d.day],spots:[],session:''};out.push(cur)}}
+  for(const s of out)for(const day of s.days){const k=S.known[day];if(k){if(k.spot&&!s.spots.length)s.spots=k.spot.split('-').filter(Boolean);if(k.session&&!s.session)s.session=k.session}}
+  S.sessions=out}
+function sessFrames(s){const n={};for(const src of selSources()){const x=S.sel[src.id];if(x.role!=='fpv')continue;const f=FOLD(x.frame);for(const d of src.days)if(s.days.includes(d.day))n[f]=(n[f]||0)+(S.reimport?d.count:d.new)}
+  if(!Object.keys(n).length)for(const src of selSources()){const x=S.sel[src.id];if(x.role==='cam'&&x.frame)n[FOLD(x.frame)]=0}return n}
+const sessName=(s,f)=>[s.days[s.days.length-1].replace(/-/g,'_'),spotLabel(s.spots),f,s.session].filter(Boolean).join(' ');
+const sPrev=(s)=>Object.entries(sessFrames(s)).map(([f,n])=>`…\\RUSH ${esc(f)}\\<b style="font-weight:500;color:#1E1E1C">${esc(sessName(s,f))}</b>\\${n?` <span style="color:#625E57">· ${n} vidéo${n>1?'s':''}</span>`:''}`).join('<br>');
+function updSPrev(i){const el=document.querySelector(`[data-sprev="${i}"]`);if(el)el.innerHTML=sPrev(S.sessions[i])}
+R.session=()=>{grad('session');const days=daysOf();buildSessions(days);const SS=S.sessions;const byDay=Object.fromEntries(days.map(d=>[d.day,d]));
+  const tot=days.reduce((a,d)=>a+d.count,0);
+  panel(selSources().map(s=>S.sel[s.id].role==='cam'?'autre caméra':S.sel[s.id].frame).filter((v,i,a)=>a.indexOf(v)===i).join(' + '),String(SS.length),SS.length>1?'sessions':'session',days.length?`${tot} vidéos · ${days.length} jour${days.length>1?'s':''} · ${dmm(days[0].day)} → ${dmm(days[days.length-1].day)}`:'');
+  const spots=S.cfg.spots.map(s=>s.name);
+  const block=(s,i)=>{const n=s.days.reduce((a,d)=>a+(byDay[d]?byDay[d].count:0),0),fr=Object.keys(sessFrames(s));const all=[...spots,...s.spots.filter(x=>!spots.includes(x))];
+    const range=s.days.length>1?`${dmm(s.days[0])} → ${dmm(s.days[s.days.length-1])}`:fmtDay(s.days[0]);
+    const row=(day,j)=>{const d=byDay[day]||{count:0,frames:new Set()};return `<div style="display:flex;gap:14px;align-items:baseline;padding:7px 0;border-bottom:1px solid rgba(30,30,28,.08)"><span style="font-size:15px;width:150px;text-transform:capitalize">${fmtDay(day)}</span><span class="m">${esc([...d.frames].join(' + ')||'autre caméra')}</span>${S.known[day]?'<span class="m ok">· déjà des vols ce jour</span>':''}<span class="m" style="margin-left:auto">${d.count} vidéo${d.count>1?'s':''}</span>${j?`<button class="pill" style="height:26px;font-size:12px;padding:0 10px" data-cut="${i}:${j}" title="Commencer une nouvelle session ce jour-là">✂ couper ici</button>`:'<span style="width:92px"></span>'}</div>`};
+    return `<div class="sec"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span style="font-size:20px">Session ${i+1} · <span style="text-transform:capitalize">${range}</span></span><span class="m">${n} vidéo${n>1?'s':''}</span></div>
+    ${i?`<button class="btn sm" style="margin-top:8px" data-merge="${i}">↑ Fusionner avec la session ${i}</button>`:''}
+    <div style="margin-top:10px">${s.days.map(row).join('')}</div>
+    <div style="display:flex;gap:34px;margin-top:14px;align-items:flex-start"><div style="flex:none"><div class="m" style="margin-bottom:8px">frames · reconnues au dépôt</div><div style="display:flex;gap:6px;flex-wrap:wrap">${fr.map(f=>`<span class="pill on" style="display:inline-flex;align-items:center;height:30px;font-size:13px;opacity:.85">${esc(f)}</span>`).join('')||'<span class="m">—</span>'}</div></div>
+    <div style="flex:1"><div class="m" style="margin-bottom:8px">spot · plusieurs possibles</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${all.map(sp=>`<button class="pill ${s.spots.includes(sp)?'on':''}" data-sspot="${i}" data-v="${esc(sp)}">${esc(sp)}</button>`).join('')}<input class="in" data-sspotin="${i}" placeholder="Nouveau spot" style="width:150px;text-transform:uppercase;font-size:15px"></div>
+    ${s.spots.length>2?'<div class="m" style="margin-top:6px">3 spots ou plus : seul le mot-clé apparaît dans le nom du dossier</div>':''}</div></div>
+    <div class="m" style="margin:14px 0 4px">session · mot-clé (facultatif)</div><input class="in" data-skw="${i}" value="${esc(s.session)}" maxlength="20" style="width:340px;font-size:24px;font-weight:300">
+    <div class="mono" data-sprev="${i}" style="font-size:12px;color:#4A4843;margin-top:12px">${sPrev(s)}</div></div>`};
+  const already=selSources().reduce((a,s)=>a+(s.count-s.new),0);
+  return `<div class="head"><span class="m">02 — session</span><h1>Tes sessions.</h1><p>Les jours qui se suivent sont regroupés. Un dossier par session, à la date du dernier jour.</p></div>
+  <div class="scroll">${SS.map(block).join('')||'<div class="empty">Rien de nouveau à ranger.</div>'}
+  ${already?`<div class="sec" style="display:flex;gap:12px;align-items:center"><span class="dot"></span><span>${already} fichier${already>1?'s':''} du dépôt déjà rangé${already>1?'s':''} ailleurs · ignoré${already>1?'s':''}</span><label class="m" style="margin-left:auto;display:flex;gap:8px;align-items:center"><input type="checkbox" data-act="reimport" ${S.reimport?'checked':''}> les ranger quand même</label></div>`:''}</div>
+  <div class="foot"><button class="btn" data-go="home">← Dépôt</button><span class="m">${SS.length} session${SS.length>1?'s':''} · ${tot} fichiers</span><button class="btn dark" data-act="session-next" ${days.length?'':'disabled'}>${hasCam()?'Trier l\'autre caméra →':'Aperçu →'}</button></div>`};
+
+R.tri=()=>{grad('tri');const P=S.pair;if(!P){call('pairing',payload()).then(r=>{S.pair=r;applySuggest();render()});return `<div class="empty">Lecture des clips…</div>`}
+  const cats=S.cfg.categories.map(c=>c.label),cams=P.cam,media={};
+  for(const s of selSources())if(S.sel[s.id].role==='cam')(S.media[s.id]||[]).forEach(m=>media[m.id]={...m,sid:s.id});
+  const keep=c=>S.filter==='Tout'||(S.filter==='Non trié'?!S.cats[c.id]:S.cats[c.id]===S.filter);
+  const vols=nVol(P);panel('autre caméra · '+cams.length+' clips',String(vols).padStart(2,'0'),vols>1?'vols appariés':'vol apparié','par l\'heure des vidéos');
+  const KIND={onboard:' · onboard',solo:' · onboard, sans rush FPV',facecam:' · facecam'};const first={};
+  const groups={};for(const c of cams){if(!S.reimport&&media[c.id]&&media[c.id].imported)continue;const k=c.vol?`${c.vol_folder||c.vol_frame} · Vol ${String(c.vol).padStart(2,'0')}${(c.vol_folder&&c.vol_folder!==c.vol_frame)?' · '+c.vol_frame:''}${KIND[c.kind]||''}${c.vol_known?' · vol déjà sur le disque':''}`:'Hors vol';(groups[k]=groups[k]||[]).push(c);first[k]=first[k]&&first[k]<c.start?first[k]:c.start}
+  const keys=Object.keys(groups).sort((a,b)=>a==='Hors vol'?1:b==='Hors vol'?-1:first[a]<first[b]?-1:1);
+  const Z={S:[150,84],M:[200,112],L:[270,152]}[S.size];
+  const count=k=>k==='Tout'?cams.length:k==='Non trié'?cams.filter(c=>!S.cats[c.id]).length:cams.filter(c=>S.cats[c.id]===k).length;
+  const clip=c=>{const m=media[c.id]||{},th=S.thumbs[c.id],h=S.hover&&S.hover.id===c.id,img=th&&th.length?th[h&&th.length>1?Math.min(th.length-1,Math.floor(S.hover.f*th.length)):Math.floor(th.length/2)]:'';
+    const t=h?Math.round(S.hover.f*(c.duration||0)):null,lab=h&&c.duration?`${Math.floor(t/60)}:${String(t%60).padStart(2,'0')} / ${Math.floor(c.duration/60)}:${String(Math.round(c.duration%60)).padStart(2,'0')}`:(c.duration?`${Math.floor(c.duration/60)}:${String(Math.round(c.duration%60)).padStart(2,'0')}`:'photo');
+    return `<div><div class="thumb ${img?'':'ld'}" data-thumb="${c.id}" data-sid="${m.sid||''}" style="height:${Z[1]}px;${img?`background-image:url('${img}')`:''}"><span class="m" style="color:#fff">${lab}</span></div>
+    <div class="m" style="margin:6px 0">${esc(c.name)} · ${hhmm(c.start)}</div>${c.vol?'':`<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><span class="m">ranger avec</span><select class="in" data-camframe="${c.id}" style="height:26px;font-size:12px">${S.cfg.frames.map(f=>`<option ${f.name===c.frame?'selected':''}>${esc(f.name)}</option>`).join('')}</select></div>`}<div style="display:flex;flex-wrap:wrap;gap:4px">${cats.map((k,i)=>`<button class="cat ${S.cats[c.id]===k?'on':''}" data-cat="${c.id}" data-v="${esc(k)}"><small>${i+1}</small>${esc(k)}</button>`).join('')}</div></div>`};
+  const body=keys.map((k,i)=>{const list=groups[k].filter(keep);if(!list.length)return'';return `<section id="g${i}"><div style="position:sticky;top:0;z-index:1;background:#F1EEE9;padding:14px 0 8px;border-bottom:1px solid rgba(30,30,28,.1);display:flex;gap:12px;align-items:baseline"><span style="font-size:20px;font-weight:300">${esc(k)}</span><span class="m">${list.length} clip${list.length>1?'s':''}</span></div><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(${Z[0]}px,1fr));padding:12px 0 18px">${list.map(clip).join('')}</div></section>`}).join('');
+  queueThumbs(cams.map(c=>({id:c.id,sid:(media[c.id]||{}).sid})).filter(x=>x.sid));
+  return `<div class="head" style="padding-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><span class="m">03 — tri</span><h1 style="font-size:32px">Chaque clip à sa place.</h1></div>
+  <div style="display:flex;gap:4px;align-items:center"><span class="m" style="margin-right:6px">vignettes</span>${['S','M','L'].map(z=>`<button class="pill ${S.size===z?'on':''}" style="height:32px;width:36px;padding:0" data-size="${z}">${z}</button>`).join('')}</div></div>
+  <div style="display:flex;gap:12px 6px;flex-wrap:wrap;margin-top:14px">${['Tout',...cats,'Non trié'].map(k=>`<button class="pill ${S.filter===k?'on':''}" style="height:32px;font-size:13px" data-filter="${esc(k)}">${esc(k)} <span style="opacity:.6">${count(k)}</span></button>`).join('')}
+  <span class="m" style="flex:1 0 100%;line-height:16px">survol = parcourir · chiffres = catégorie · rangé dans « non trié » sinon</span></div></div>
+  <div class="scroll" style="padding:0 36px">${tBanner()}${(P.nofly_days||[]).length?`<div style="margin:14px 0 0;padding:12px 14px;border-radius:10px;background:rgba(255,90,31,.1);display:flex;gap:10px;align-items:center"><span class="dot"></span><span style="font-size:14px">Aucun vol de drone trouvé le ${P.nofly_days.map(d=>fmtDay(d)).join(', ')}. Pour ranger ces clips avec leurs vols, importe d'abord la carte du drone, puis cette caméra.</span></div>`:''}${P.cam.some(c=>c.late)?`<div style="margin:14px 0 0;padding:12px 14px;border-radius:10px;background:rgba(255,90,31,.1);display:flex;gap:10px;align-items:center"><span class="dot"></span><span style="font-size:14px">Des vols plus tardifs de ce jour sont déjà importés : ces vols onboard prennent les numéros suivants, hors de l'ordre des heures. La prochaine fois, branche drones et action cam ensemble.</span></div>`:''}${body||'<div class="empty" style="padding:30px 0">Aucun clip dans ce filtre.</div>'}</div>
+  <div class="foot"><button class="btn" data-go="session">← Session</button><span class="m">${count('Tout')-count('Non trié')} triés · ${count('Non trié')} non trié(s)</span><button class="btn dark" data-act="to-apercu">Aperçu →</button></div>`};
+function applySuggest(){if(!S.pair)return;const bt={};S.cfg.categories.forEach(c=>bt[c.tag]=c.label);for(const c of S.pair.cam)if(S.cats[c.id]===undefined&&c.suggest&&bt[c.suggest])S.cats[c.id]=bt[c.suggest]}
+const nVol=P=>new Set(P.cam.filter(c=>c.vol).map(c=>c.vol_frame+c.vol)).size;
+
+/* vignettes : d'abord une image rapide par clip, puis les 6 images du survol ; le clip survolé passe devant */
+let tq=[],tRun=0;S.full={};
+function job(x,full,front){if(!x.sid)return;if(full?S.full[x.id]:S.thumbs[x.id])return;const k=x.id+(full?':f':':q');const i=tq.findIndex(y=>y.k===k);if(i>=0){if(!front)return;tq.splice(i,1)}const j={...x,full,k};front?tq.unshift(j):tq.push(j)}
+function queueThumbs(list){for(const x of list)job(x,false);for(const x of list)job(x,true);pump()}
+function pump(){while(tRun<2&&tq.length){const x=tq.shift();if(x.full?S.full[x.id]:S.thumbs[x.id])continue;tRun++;
+  call('get_thumbs',x.sid,x.id,x.full).then(r=>{if(r&&r.length&&(x.full||!S.full[x.id])){S.thumbs[x.id]=r;if(x.full)S.full[x.id]=true;paintThumb(x.id)}else if(!x.full&&!(r&&r.length)){S.full[x.id]=true;S.tfail=(S.tfail||0)+1;thumbFail(x.id)}}).finally(()=>{tRun--;if(S.screen==='tri')pump();else tq=[]})}}
+function thumbFail(id){const el=document.querySelector(`[data-thumb="${id}"]`);if(el){el.classList.remove('ld');el.style.backgroundImage='none'}if(S.tfail===1)call('thumb_errors').then(r=>{S.terr=r;const b=document.getElementById('tbanner');if(b)b.outerHTML=tBanner()})}
+const tBanner=()=>S.terr?`<div id="tbanner" style="margin:14px 0 0;padding:12px 14px;border-radius:10px;background:rgba(30,30,28,.06);font-size:13px"><b style="font-weight:500">Vignettes impossibles</b> — ${S.terr.ffmpeg?'ffmpeg trouvé':'ffmpeg introuvable'}. <span class="mono" style="font-size:11px;color:#4A4843">${esc((S.terr.errors||[]).slice(-1)[0]||'')}</span><br><span class="m">fais une capture de ce message</span></div>`:'<div id="tbanner"></div>';
+function paintThumb(id){const el=document.querySelector(`[data-thumb="${id}"]`),th=S.thumbs[id];if(!el||!th||!th.length)return;el.classList.remove('ld');const h=S.hover&&S.hover.id===id;el.style.backgroundImage=`url('${th[h&&th.length>1?Math.min(th.length-1,Math.floor(S.hover.f*th.length)):Math.floor(th.length/2)]}')`}
+
+R.apercu=()=>{grad('apercu');const sm=S.summary;if(!sm){call('make_plan',payload()).then(r=>{S.summary=r;render()});return '<div class="empty">Préparation de l\'aperçu…</div>'}
+  panel('aperçu · rien n\'est encore rangé',String(sm.count),'fichiers à ranger',`${fmtGB(sm.bytes)} · chemin max ${sm.longest}/260`);
+  const rows=[];const rank=k=>/RUSH FPV$/.test(k)?'0'+k:/NON TRI/.test(k)?'2'+k:'1'+k;
+  const walk=(node,depth)=>{for(const [k,v] of Object.entries(node).filter(([k])=>k!=='__files__').sort((a,b)=>rank(a[0])<rank(b[0])?-1:1)){const n=countFiles(v);rows.push(`<div style="padding-left:${depth*20}px"><span style="color:#FF5A1F">▸</span><span class="n" style="color:#1E1E1C">${esc(k)}</span><span class="s">${n}</span></div>`);walk(v,depth+1);const fs=[...(v.__files__||[])].sort((a,b)=>a.name<b.name?-1:1);(S.showAll?fs:fs.slice(0,3)).forEach(f=>rows.push(`<div style="padding-left:${(depth+1)*20}px"><span style="color:#8C877F">·</span><span class="n" style="color:${f.skip?'#A39C94':'#3E3B36'}">${esc(f.name)}</span><span class="s">${f.skip?'déjà importé':fmtGB(f.size)}</span></div>`));if(!S.showAll&&fs.length>3)rows.push(`<div style="padding-left:${(depth+1)*20}px"><span class="s">+ ${fs.length-3} autres</span></div>`)}};
+  walk(sm.tree,0);
+  const used=sm.total?(sm.total-sm.free)/sm.total*100:0,imp=sm.total?(sm.need||0)/sm.total*100:0;
+  return `<div class="head"><span class="m">04 — aperçu</span><h1>Voici ce qui sera créé.</h1><p class="mono" style="font-size:12px">${esc(S.cfg.root)}</p></div>
+  <div class="scroll"><div class="sec tree">${rows.join('')}<button class="btn sm" style="margin-top:10px" data-act="showall">${S.showAll?'Réduire':'Tout afficher'}</button></div>
+  <div class="sec"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><span class="m">espace disque</span><span>${sm.need?fmtGB(sm.need)+' à copier':'déjà sur le disque, rien à recopier'} · <b style="font-weight:500">${fmtGB(sm.free)} libres</b> ${sm.enough?'<span class="ok">✓ assez de place</span>':'<span class="warn">✗ pas assez de place</span>'}</span></div>
+  <div class="bar" style="margin-top:10px"><div style="width:${used}%;background:#8C877F"></div><div style="width:${Math.max(imp,.6)}%;background:#FF5A1F"></div></div></div>
+  ${sm.path_ok?'':'<div class="sec warn">Certains chemins dépassent 250 caractères : raccourcis le nom de session ou choisis un dossier racine plus court.</div>'}
+  ${sm.skipped?`<div class="sec m">${sm.skipped} fichier(s) déjà rangé(s) seront ignorés</div>`:''}</div>
+  <div class="foot"><button class="btn" data-go="${hasCam()?'tri':'session'}">← Modifier</button><span class="m">${sm.count} fichiers · ${fmtGB(sm.bytes)}</span><button class="btn dark" data-act="start" ${sm.enough&&sm.path_ok&&sm.count?'':'disabled'}>Valider et ranger →</button></div>`};
+
+const countFiles=n=>Object.entries(n).reduce((a,[k,v])=>a+(k==='__files__'?v.length:countFiles(v)),0);
+let poll=0;
+R.copie=()=>{const c=S.copy||{done:0,total:1,bytes:0,bytes_total:1,results:[]};const pct=Math.min(100,Math.round(c.bytes/Math.max(1,c.bytes_total)*100));
+  gradMix(LQ.ease(pct/100));panel('rangement'+(c.phase&&c.phase!=='rangement'?' · '+c.phase:''),pct+'%',c.phase==='vérification'?'relecture et comparaison':'rangé depuis le dépôt','');
+  const ok=c.results.filter(r=>r.status==='vérifié').length,err=c.results.filter(r=>r.status==='erreur').length;
+  return `<div class="head"><span class="m">05 — rangement</span><h1>On range.</h1></div>
+  <div style="display:flex;border-top:1px solid rgba(30,30,28,.12)">${[['fichiers',`${c.done}/${c.total}`],['vérifiés',ok],['débit',c.speed?Math.round(c.speed/1e6)+' Mo/s':'—'],['erreurs',err]].map(([l,v],i)=>`<div style="flex:1;min-width:0;padding:20px 28px;${i?'border-left:1px solid rgba(30,30,28,.12)':''}"><span class="m">${l}</span><div style="font-size:36px;font-weight:300;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums">${v}</div></div>`).join('')}</div>
+  <div class="sec" style="border-top:1px solid rgba(30,30,28,.12)"><span class="m">en ce moment</span><div class="mono" style="font-size:13px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.current||'…')}</div><div class="bar" style="height:2px;margin-top:10px"><div style="width:${pct}%;background:#1E1E1C"></div></div></div>
+  <div class="scroll" style="border-top:none"></div>
+  <div class="foot"><span class="m">les cartes ne sont jamais effacées</span><button class="btn" data-act="stopcopy">Arrêter</button></div>`};
+async function pollCopy(){clearInterval(poll);poll=setInterval(async()=>{const st=await call('copy_status');if(!st)return;S.copy=st;if(st.finished){clearInterval(poll);S.result=await call('finish_import');S.cfg=await call('get_state')||S.cfg;go('done');refreshSources()}else if(S.screen==='copie')render()},400)}
+
+R.done=()=>{grad('termine');const c=S.copy||{results:[]},res=c.results,ok=res.filter(r=>r.status==='vérifié'),bad=res.filter(r=>r.status==='erreur'||r.status==='arrêté'),sk=res.filter(r=>r.status==='ignoré');
+  panel(bad.length?'terminé avec des erreurs':'terminé',`${ok.length}/${ok.length+bad.length}`,'rangés et vérifiés','vérifiés au dépôt · comparés à l\'original');
+  const folders=(S.result&&S.result.folders)||[];
+  return `<div class="head"><span class="m">05 — rangement</span><h1>${bad.length?'Presque tout est à l\'abri.':'Tout est à l\'abri.'}</h1></div>
+  <div style="display:flex;border-top:1px solid rgba(30,30,28,.12)">${[['vérifiés',ok.length],['déjà importés',sk.length],['erreurs',bad.length]].map(([l,v],i)=>`<div style="flex:1;padding:18px 36px;${i?'border-left:1px solid rgba(30,30,28,.12)':''}"><span class="m">${l}</span><div style="font-size:40px;font-weight:300" class="${l==='erreurs'&&v?'warn':''}">${v}</div></div>`).join('')}</div>
+  <div class="scroll">${bad.length?`<div class="sec"><span class="m warn">à regarder</span>${bad.map(r=>`<div style="display:flex;gap:10px;margin-top:8px"><span class="dot"></span><span class="mono" style="font-size:12px">${esc(r.orig)}</span><span style="color:#4A4843;font-size:13px">${esc(r.msg)}</span></div>`).join('')}<p style="color:#4A4843">Ces fichiers sont restés dans le dépôt, rien n'est perdu. Retourne au dépôt et relance « Tout est déposé, organiser ».</p></div>`:''}
+  <div class="sec"><span class="m">dossiers créés</span>${folders.map(f=>`<div style="display:flex;gap:12px;align-items:center;margin-top:8px"><span class="mono" style="flex:1;font-size:12px">${esc(f)}</span><button class="btn sm" data-open="${esc(f)}">Ouvrir</button></div>`).join('')}</div>
+  <div class="sec"><div style="font-size:18px">Tes cartes n'ont pas été touchées</div><div class="m" style="margin-top:4px">version de test · rien n'est effacé, vide tes cartes toi-même quand tu veux</div></div></div>
+  <div class="foot"><button class="btn" data-go="history">Historique</button><button class="btn dark" data-act="newimport">Nouveau dépôt →</button></div>`};
+
+R.history=()=>{grad('reglages');const H=S.history||[];const q=(S.hq||'').toLowerCase();
+  panel('historique',String(H.length),'imports','');
+  const rows=H.filter(h=>!q||JSON.stringify(h).toLowerCase().includes(q));const months={};
+  rows.forEach(h=>{const d=new Date(h.date),k=d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});(months[k]=months[k]||[]).push(h)});
+  return `<div class="head"><h1>Historique.</h1><input class="in" data-hq placeholder="Chercher un spot, une frame, une session…" value="${esc(S.hq||'')}" style="width:100%;margin-top:14px;font-size:15px"></div>
+  <div class="scroll" style="padding:0 36px">${Object.entries(months).map(([m,l])=>`<section><div style="position:sticky;top:0;background:#F1EEE9;padding:14px 0 8px;border-bottom:1px solid rgba(30,30,28,.14);display:flex;justify-content:space-between"><span class="m" style="color:#1E1E1C;text-transform:uppercase">${esc(m)}</span><span class="m">${l.length}</span></div>
+  ${l.map(h=>`<div style="display:grid;grid-template-columns:56px 1fr 70px 90px 76px;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid rgba(30,30,28,.08)"><span class="mono" style="font-size:13px">${h.date.slice(8,10)}.${h.date.slice(5,7)}</span>
+  <div style="min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc((h.folders||[]).map(f=>f.split(/[\\/]/).pop()).join(' · '))}</div><div class="m">${esc((h.sources||[]).join(' + '))}</div></div>
+  <span class="mono" style="text-align:right;font-size:13px">${h.verified}</span><span class="m ${h.errors?'warn':''}">${h.errors?h.errors+' erreur(s)':'✓ vérifié'}</span><button class="btn sm" data-open="${esc((h.folders||[])[0]||'')}">Ouvrir</button></div>`).join('')}</section>`).join('')||'<div class="empty">Aucun import pour l\'instant.</div>'}</div>
+  <div class="foot">${backBtn()}<span></span></div>`};
+
+R.settings=()=>{grad('reglages');const c=S.cfg;panel('hors process','Réglages','','');$('ptext').innerHTML='<div style="font-size:60px;font-weight:300;line-height:.95">Réglages</div>';
+  const TM=[['auto','Automatique (conseillé)'],['meta','Heure des métadonnées (UTC → locale)'],['local','Métadonnées déjà en heure locale'],['file','Date du fichier']];
+  return `<div class="scroll" style="border-top:none">
+  <div class="sec" style="display:flex;gap:16px;align-items:center"><span class="m" style="width:150px">dossier racine</span><span class="mono" style="flex:1;font-size:13px">${esc(c.root)}</span><button class="btn sm" data-act="pickroot">Changer</button><button class="btn sm" data-act="openroot">Ouvrir</button></div>
+  <div class="sec" style="display:flex;gap:16px;align-items:center"><span class="m" style="width:150px">dépôt</span><span style="flex:1"><span class="mono" style="font-size:13px">${esc(c.depot||'')}</span><br><span class="m">${S.deps.length?S.deps.length+' source(s) en attente de rangement':'vide · il se remplit au dépôt et se vide au rangement'}</span></span>${S.deps.length?`<button class="btn sm" data-open="${esc(c.depot||'')}">Ouvrir</button>`:''}</div>
+  <div class="sec" style="display:flex;gap:16px;align-items:center"><span class="m" style="width:150px">frames</span><span style="flex:1">${c.frames.map(f=>esc(f.name)+(f.folder&&f.folder!==f.name?' → '+esc(f.folder):'')+' · '+esc(c.vtx[f.vtx]?.label||'')).join('  ·  ')||'aucune'}</span><button class="btn sm" data-go="gear">Matériel</button></div>
+  <div class="sec" style="display:flex;gap:16px;align-items:flex-start"><span class="m" style="width:150px;padding-top:8px">spots</span><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap">${c.spots.map((s,i)=>`<button class="pill" data-delspot="${i}" title="Retirer">${esc(s.name)} ×</button>`).join('')||'<span class="m" style="padding-top:8px">ils s\'ajoutent au fil des imports</span>'}</div></div>
+  <div class="sec" style="display:flex;gap:16px;align-items:flex-start"><span class="m" style="width:150px;padding-top:8px">catégories</span><div style="flex:1;display:flex;gap:6px;flex-wrap:wrap">${c.categories.map((k,i)=>`<span class="pill" style="display:inline-flex;align-items:center">${i+1} ${esc(k.label)}</span>`).join('')}<input class="in" data-newcat placeholder="+ catégorie" style="width:140px;font-size:14px"></div></div>
+  <div class="sec" style="display:flex;gap:16px;align-items:center"><span class="m" style="width:150px">heure des vidéos</span><select class="in" data-timemode style="font-size:14px">${TM.map(([k,l])=>`<option value="${k}" ${c.time_mode===k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="sec" style="display:flex;gap:16px;align-items:center"><span class="m" style="width:150px">rangement du jour</span><select class="in" data-layout style="font-size:14px"><option value="plat" ${c.layout!=='categories'?'selected':''}>Tout dans le dossier du jour, dans l'ordre des heures</option><option value="categories" ${c.layout==='categories'?'selected':''}>Sous-dossiers par catégorie (RUSH FPV, ONBOARD…)</option></select></div>
+  <div class="sec" style="display:flex;gap:16px;align-items:center"><span class="m" style="width:150px">taille de la fenêtre</span><select class="in" data-uiscale style="font-size:14px">${[1,1.1,1.2,1.3,1.4].map(v=>`<option value="${v}" ${Math.abs((c.ui_scale||1.2)-v)<.01?'selected':''}>${Math.round(v*100)} %</option>`).join('')}</select><span class="m">au prochain lancement</span></div>
+  <div class="sec" style="display:flex;gap:16px;align-items:center"><span class="m" style="width:150px">outils</span><span>ffmpeg ${c.ffmpeg?'<span class="ok">✓</span>':'<span class="warn">✗ vignettes indisponibles</span>'} · ffprobe ${c.ffprobe?'<span class="ok">✓</span>':'<span class="warn">✗ dates lues sur les fichiers</span>'}</span></div>
+  <div class="sec"><span class="m">version ${esc(c.version)} · version de test : rien n'est jamais effacé sur tes cartes</span></div></div>
+  <div class="foot">${backBtn()}<span></span></div>`};
+
+/* ============ aide ============ */
+const HELP={home:'Branche tes cartes, unités et caméras une par une. Dis d\'où vient chacune (une frame, ou une autre caméra à trier), puis « Déposer » : elle est copiée et vérifiée dans le dépôt, tu peux la débrancher. Quand tout est déposé : « Tout est déposé, organiser ».‌​​​‌‌​‌​‌​​​‌​‌‌​​​‌‌​‌​‌‌​​​​​',
+session:'Les jours qui se suivent forment une session (un jour, ou tout un road trip). Coupe ou fusionne si besoin. Un dossier par session et par frame, daté du dernier jour, avec une seule suite de numéros de vol. Coche un ou deux spots (3 et plus : seul le mot-clé reste dans le nom).',
+tri:'Les clips sont regroupés par vol grâce à l\'heure de chaque vidéo, y compris les vols importés lors d\'un import précédent. Choisis une catégorie sous chaque clip ; sans catégorie, il va dans « non trié ». Survole une vignette pour parcourir le clip.',
+apercu:'Voici exactement les dossiers et noms qui seront créés. Rien n\'est encore rangé. L\'import est bloqué s\'il manque de la place ou si un chemin est trop long.',
+copie:'Les fichiers sortent du dépôt pour aller dans leurs dossiers, sans recopie (même disque). Les cartes ne sont jamais modifiées.',done:'Les fichiers sont rangés et vérifiés. Dans la version de test, l\'appli ne vide jamais tes cartes.',
+history:'Tous tes imports passés, avec les dossiers créés.',settings:'Le dossier racine, tes spots, tes catégories et la façon de lire l\'heure des vidéos.',gear:'Tes frames et leur config : châssis, forme, VTX avec son n° de série, caméra embarquée. Le n° de série permet de reconnaître la frame dès que tu branches.',welcome:'Choisis le dossier où tout sera rangé.'};
+const FAQ=[['Ma carte ou mon unité n\'est pas détectée','Vérifie que le câble USB transfère des données (beaucoup ne font que charger). Une unité DJI apparaît comme un ou deux lecteurs (InternalStorage, SD_Card). Sinon : « Importer depuis un dossier ».'],
+['C\'est quoi le dépôt ?','Un dossier « _DEPOT TRANSFER-O-MATIC » dans ton dossier des rushs. Chaque carte y est copiée et vérifiée quand tu la déposes : tu peux la débrancher tout de suite. Au rangement, les fichiers en sortent pour aller dans leurs dossiers, sans recopie, et le dépôt se vide tout seul. N\'y touche pas à la main.'],
+['Pourquoi des fichiers sont « déjà importés » ?','L\'appli garde une trace de chaque fichier rangé. Si tu rebranches une carte pas vidée, ils ne sont pas redéposés pour éviter les doublons. Pour les reprendre quand même : coche « les redéposer aussi » sur la carte, au dépôt.'],
+['Les heures ou les jours sont faux','Certaines caméras ont une horloge décalée. Dans Réglages › heure des vidéos, essaie un autre mode puis rebranche la carte.'],
+['Dans quel ordre brancher ?','Dans l\'ordre que tu veux, une par une : tout attend dans le dépôt. Dépose bien drones ET action cam avant d\'organiser, pour que les vols soient appariés et numérotés dans l\'ordre des heures.'],
+['Comment l\'action cam est rangée','Au dépôt, indique la frame qui la porte. Un clip pendant un vol de cette frame = onboard de ce vol. Un clip pendant le vol d\'une autre frame = facecam, rangé chez elle. Un clip hors de tout vol = un vol onboard à lui seul. Tout reste modifiable dans le tri.'],
+['Le dépôt ou le rangement s\'est arrêté','Rien n\'est perdu. Dépôt : ce qui est déjà déposé est gardé, rebranche la carte et redépose-la, seuls les fichiers manquants sont copiés. Rangement : les fichiers non rangés restent dans le dépôt, relance « Tout est déposé, organiser ».']];
+const HTITLE={history:'Historique',settings:'Réglages',gear:'Matériel',welcome:'Premier lancement',beta:'Version de test',done:'Terminé'};
+function renderHelp(){$('veil').style.display=$('drawer').style.display=S.help?'flex':'none';$('veil').style.display=S.help?'block':'none';if(!S.help)return;
+  $('drawer').innerHTML=`<div style="padding:22px 26px 16px;display:flex;justify-content:space-between;border-bottom:1px solid rgba(30,30,28,.1)"><div><span class="m">aide</span><h2 style="margin:4px 0 0;font-size:26px;font-weight:300">${esc(HTITLE[S.screen]||(STEPS.find(s=>s[0]===S.screen)||[0,''])[1])}</h2></div><button class="pill" style="width:34px;padding:0" data-act="help" aria-label="Fermer">×</button></div>
+  <div style="flex:1;overflow-y:auto;padding:18px 26px"><span class="m">sur cet écran</span><p style="font-size:15px;line-height:1.55">${esc(HELP[S.screen]||'')}</p><span class="m">dépannage</span><div class="faq">${FAQ.map(([q,a],i)=>`<button data-faq="${i}"><span>${esc(q)}</span><span>${S.faq===i?'−':'+'}</span></button>${S.faq===i?`<p>${esc(a)}</p>`:''}`).join('')}</div>
+  <span class="m">où sont mes fichiers</span><p class="mono" style="font-size:12px">${esc(S.cfg?.root||'')}</p><button class="btn sm" data-act="openroot">Ouvrir le dossier racine</button></div>
+  <div style="padding:14px 26px;border-top:1px solid rgba(30,30,28,.1);display:flex;justify-content:space-between;align-items:center"><span class="m">version ${esc(S.cfg?.version||'')}</span><span style="display:flex;gap:6px;flex:none"><button class="btn sm" style="white-space:nowrap;padding:0 12px" data-act="diag">Copier diagnostic</button><button class="btn sm dark" style="white-space:nowrap;padding:0 12px" data-act="feedback">Bug ou idée ?</button></span></div>`}
+
+/* ============ rendu ============ */
+let lastScreen='';
+function render(){if(!S.cfg)return;const sc=document.querySelector('#content .scroll'),keep=sc&&lastScreen===S.screen?sc.scrollTop:0;$('content').innerHTML=(R[S.screen]||R.home)();lastScreen=S.screen;const ns=document.querySelector('#content .scroll');if(ns&&keep)ns.scrollTop=keep;renderTop();renderHelp()}
+
+/* ============ actions ============ */
+const sig=(r,dp)=>JSON.stringify([r.map(s=>[s.id,s.status,s.count,s.new,s.progress,s.to_deposit,s.in_depot,s.job&&[s.job.done,s.job.running,s.job.errors,Math.round(s.job.bytes/1e6)]]),dp.map(d=>[d.id,d.status,d.count,d.role,d.frame])]);
+async function refreshSources(){const r=await call('list_sources');if(!r)return;const dp=(await call('list_deposits'))||[];const before=sig(S.sources,S.deps);S.sources=r;S.deps=dp;
+  for(const d of dp){ensureDep(d);if(!S.media[d.id]&&d.status!=='en cours')S.media[d.id]=await call('get_media',d.id)}
+  for(const id of Object.keys(S.media))if(id.startsWith('dep-')&&!dp.some(d=>d.id===id&&d.count===(S.media[id]||[]).length))delete S.media[id];
+  if(S.screen==='home'&&sig(r,dp)!==before){const ae=document.activeElement;if(!ae||ae.tagName!=='SELECT')render()}}
+S.media={};S.deps=[];
+const keyCats=['1','2','3','4','5','6','7','8','9'];
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-act],[data-go],[data-spot],[data-cat],[data-filter],[data-size],[data-open],[data-faq],[data-gear-del],[data-gear-cam],[data-src-forget],[data-delspot],[data-src-pick],[data-link-unit],[data-back],[data-deposit],[data-stopdep],[data-cut],[data-merge],[data-sspot]');if(!t)return;const d=t.dataset;
+  if(d.back){goBack();return}
+  if(S.screen==='beta'&&!d.act)return;
+  if(d.go){if(MENU.includes(d.go)&&!MENU.includes(S.screen))S.back=S.screen;if(d.go==='history')S.history=await call('get_history');if(d.go==='gear'){S.gear=null;S.cfg=(await call('get_state'))||S.cfg}S.help=false;go(d.go);return}
+  if(d.open!==undefined){call('open_path',d.open);return}
+  if(d.faq!==undefined){S.faq=S.faq===+d.faq?-1:+d.faq;renderHelp();return}
+  if(d.spot){S.days[d.spot].spot=S.days[d.spot].spot===d.v?'':d.v;S.summary=null;render();return}
+  if(d.cat){S.cats[d.cat]=S.cats[d.cat]===d.v?'':d.v;S.summary=null;render();const c=S.pair&&S.pair.cam.find(x=>x.id===d.cat);if(c&&c.mount&&(c.kind==='solo'||!c.kind))call('pairing',payload()).then(r=>{if(r){S.pair=r;render()}});return}
+  if(d.filter){S.filter=d.filter;render();return}
+  if(d.size){S.size=d.size;render();return}
+  if(d.gearDel!==undefined){S.gear.frames.splice(+d.gearDel,1);render();return}
+  if(d.gearCam){S.gear.cams[d.gearCam]=!S.gear.cams[d.gearCam];render();return}
+  if(d.srcPick){const x=S.sel[d.srcPick];x.role='fpv';x.frame=d.v;S.pair=null;render();return}
+  if(d.deposit){const x=S.sel[d.deposit];t.disabled=true;const r=await call('deposit',d.deposit,x.role,x.frame,!!x.reimp);if(r&&!r.ok)toast(r.msg);await refreshSources();render();return}
+  if(d.stopdep){call('stop_deposit',d.stopdep);toast('Arrêt après le fichier en cours');return}
+  if(d.cut){const [i,j]=d.cut.split(':').map(Number);const s=S.sessions[i];S.sessions.splice(i+1,0,{days:s.days.slice(j),spots:[...s.spots],session:s.session});s.days=s.days.slice(0,j);S.pair=null;S.summary=null;render();return}
+  if(d.merge){const i=+d.merge,a=S.sessions[i-1],b=S.sessions[i];a.days=[...a.days,...b.days].sort();b.spots.forEach(x=>{if(!a.spots.includes(x))a.spots.push(x)});a.session=a.session||b.session;S.sessions.splice(i,1);S.pair=null;S.summary=null;render();return}
+  if(d.sspot){const s=S.sessions[+d.sspot],k=s.spots.indexOf(d.v);k>=0?s.spots.splice(k,1):s.spots.push(d.v);S.summary=null;render();return}
+  if(d.linkUnit){S.cfg=await call('link_unit',d.linkUnit,d.v);await refreshSources();toast('Associé à '+d.v);render();return}
+  if(d.srcForget){await call('forget_source',d.srcForget);delete S.sel[d.srcForget];refreshSources().then(render);return}
+  if(d.delspot!==undefined){const sp=S.cfg.spots.filter((_,i)=>i!==+d.delspot);S.cfg=await call('save_settings',{spots:sp});render();return}
+  switch(d.act){
+    case 'beta-ok':S.cfg=await call('save_settings',{beta_ok:S.cfg.version});go(S.cfg.onboarded?'home':'welcome');break;
+    case 'back':if(S.cfg&&S.cfg.onboarded&&S.screen!=='beta'){S.help=false;goBack()}break;
+    case 'help':S.help=!S.help;renderHelp();break;
+    case 'pickroot':{const p=await call('pick_folder');if(p){S.cfg=await call('save_settings',{root:p});render()}break}
+    case 'openroot':call('open_root');break;
+    case 'welcome-next':go('gear');break;
+    case 'gear-add':S.gear.frames.push({name:'',vtx:'O4P'});render();break;
+    case 'gear-save':{const first=!S.cfg.onboarded;S.cfg=await call('save_settings',{frames:S.gear.frames,cams:S.gear.cams,onboarded:true});S.gear=null;toast('Matériel enregistré');S.sources.forEach(x=>{if(S.sel[x.id]&&!S.cfg.frames.some(f=>f.name===S.sel[x.id].frame)&&S.sel[x.id].role==='fpv')delete S.sel[x.id]});S.pair=null;S.summary=null;goBack();break}
+    case 'refresh':await call('refresh_sources');S.media={};S.thumbs={};S.full={};S.pair=null;S.summary=null;await refreshSources();render();toast('Sources relues');break;
+    case 'addfolder':{const id=await call('add_folder_source');if(id){await refreshSources();render()}break}
+    case 'to-session':S.pair=null;S.summary=null;S.sessions=null;S._sk=null;S.known=(await call('known_days',[...new Set(selSources().flatMap(s=>s.days.map(d=>d.day)))]))||{};go('session');break;
+    case 'reimport':S.reimport=t.checked;S.pair=null;S.summary=null;render();break;
+    case 'session-next':S.summary=null;if(hasCam()){S.pair=null;go('tri')}else go('apercu');break;
+    case 'to-apercu':S.summary=null;go('apercu');break;
+    case 'showall':S.showAll=!S.showAll;render();break;
+    case 'start':{const ok=await call('start_copy');if(ok){S.copy=null;go('copie');pollCopy()}break}
+    case 'stopcopy':call('stop_copy');break;
+    case 'newimport':S.sel={};S.days={};S.sessions=null;S._sk=null;S.cats={};S.pair=null;S.summary=null;S.copy=null;S.reimport=false;S.media={};await refreshSources();go('home');break;
+    case 'feedback':{const txt=await diagText();await call('open_feedback',txt);toast('Formulaire ouvert dans ton navigateur');break}
+    case 'diag':{const txt=await diagText();try{await navigator.clipboard.writeText(txt);toast('Rapport copié')}catch(err){toast('Copie impossible')}break}
+  }});
+document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+  if(d.srcOn){S.sel[d.srcOn].on=t.checked;render()}
+  if(d.srcRole){const [role,frame]=t.value.split(':');S.sel[d.srcRole].role=role;S.sel[d.srcRole].ask=null;S.sel[d.srcRole].frame=role==='cam'?(S.cfg.cam_mount||''):frame;S.pair=null;render()}
+  if(d.srcCamframe){S.sel[d.srcCamframe].frame=t.value}
+  if(d.srcReimp){S.sel[d.srcReimp].reimp=t.checked;render()}
+  if(d.depRole){const [role,frame]=t.value.split(':');const x=S.sel[d.depRole];x.role=role;x.frame=role==='cam'?(S.cfg.cam_mount||''):frame;await call('set_deposit_role',d.depRole,x.role,x.frame);S.pair=null;S.summary=null;await refreshSources();render()}
+  if(d.depCamframe){const x=S.sel[d.depCamframe];x.frame=t.value;await call('set_deposit_role',d.depCamframe,'cam',x.frame);S.pair=null;S.summary=null}
+  if(d.sspotin!==undefined&&t.value.trim()){const s=S.sessions[+d.sspotin],v=t.value.trim().toUpperCase().replace(/-/g,' ');if(!s.spots.includes(v))s.spots.push(v);S.summary=null;render()}
+  if(d.camframe){S.camFrames[d.camframe]=t.value;S.summary=null}
+  if(d.gearVtx!==undefined){const f=S.gear.frames[+d.gearVtx];f.vtx=t.value;if(f.serial&&(S.cfg.units[f.serial]||{}).device!==t.value)f.serial='';render()}
+  if(d.gearF&&t.tagName==='SELECT')S.gear.frames[+d.i][d.gearF]=t.value;
+  if(d.layout!==undefined){S.cfg=await call('save_settings',{layout:t.value});toast('Rangement enregistré')}
+  if(d.uiscale!==undefined){S.cfg=await call('save_settings',{ui_scale:+t.value});toast('Relance l\'appli pour changer la taille')}
+  if(d.timemode){S.cfg=await call('save_settings',{time_mode:t.value});toast('Rebranche ou relis les cartes pour appliquer')}
+  if(d.newcat!==undefined&&t.value.trim()){const cats=[...S.cfg.categories,{label:t.value.trim(),tag:t.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'')}];S.cfg=await call('save_settings',{categories:cats});render()}});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.gearName!==undefined){S.gear.frames[+d.gearName].name=t.value.toUpperCase();const fi=document.querySelector(`[data-gear-folder="${d.gearName}"]`);if(fi)fi.placeholder=t.value.toUpperCase()||'= nom de la frame'}
+  if(d.gearFolder!==undefined)S.gear.frames[+d.gearFolder].folder=t.value.toUpperCase();
+  if(d.gearF&&t.tagName==='INPUT'){S.gear.frames[+d.i][d.gearF]=t.value;if(d.gearF==='cam'&&(!t.value)!==(!S.gear.frames[+d.i]._camShown)){S.gear.frames[+d.i]._camShown=!!t.value;const pos=t.selectionStart;render();const n=document.querySelector(`[data-gear-f="cam"][data-i="${d.i}"]`);if(n){n.focus();n.setSelectionRange(pos,pos)}}}
+  if(d.spotin){S.days[d.spotin].spot=t.value.toUpperCase();S.summary=null;updPrev(d.spotin)}
+  if(d.sess){S.days[d.sess].session=t.value;S.summary=null;updPrev(d.sess)}
+  if(d.skw!==undefined){S.sessions[+d.skw].session=t.value;S.summary=null;updSPrev(+d.skw)}
+  if(d.hq!==undefined){S.hq=t.value;const pos=t.selectionStart;render();const n=document.querySelector('[data-hq]');n.focus();n.setSelectionRange(pos,pos)}});
+document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(!t){if(S.hover){S.hover=null;updThumb()}return}const r=t.getBoundingClientRect();S.hover={id:t.dataset.thumb,f:Math.max(0,Math.min(.999,(e.clientX-r.left)/r.width))};if(!S.full[t.dataset.thumb]&&t.dataset.sid){job({id:t.dataset.thumb,sid:t.dataset.sid},true,true);pump()}updThumb()});
+let lastHover=null;function updThumb(){const ids=[lastHover,S.hover&&S.hover.id].filter(Boolean);lastHover=S.hover&&S.hover.id;for(const id of ids){const el=document.querySelector(`[data-thumb="${id}"]`),th=S.thumbs[id];if(!el||!th||!th.length)continue;const h=S.hover&&S.hover.id===id;el.style.backgroundImage=`url('${th[h&&th.length>1?Math.min(th.length-1,Math.floor(S.hover.f*th.length)):Math.floor(th.length/2)]}')`;
+  const c=S.pair&&S.pair.cam.find(x=>x.id===id),sp=el.querySelector('span');if(c&&c.duration&&sp){const fmt=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;sp.textContent=h?`${fmt(S.hover.f*c.duration)} / ${fmt(c.duration)}`:fmt(c.duration)}}}
+document.addEventListener('keydown',e=>{if(S.screen!=='tri'||!S.hover||e.target.tagName==='INPUT')return;const i=keyCats.indexOf(e.key);const cats=S.cfg.categories;if(i>=0&&i<cats.length){S.cats[S.hover.id]=S.cats[S.hover.id]===cats[i].label?'':cats[i].label;render()}});
+
+/* ============ démarrage ============ */
+(async()=>{await ready;S.cfg=await call('get_state');if(S.cfg.zoom&&S.cfg.zoom!==1)document.documentElement.style.zoom=S.cfg.zoom;S.screen=!S.cfg.beta_ok?'beta':S.cfg.onboarded?'home':'welcome';render();await refreshSources();render();
+  setInterval(()=>{if(['home','welcome'].includes(S.screen)||S.screen==='session')refreshSources()},1500)})();
+}
+</script>
+</body>
+</html>

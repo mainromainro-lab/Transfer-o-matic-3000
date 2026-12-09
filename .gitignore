@@ -1,0 +1,17 @@
+# Données perso de l'utilisateur (jamais dans le dépôt)
+reglages.json
+deja_importes.json
+historique.json
+*.log
+_DEPOT TRANSFER-O-MATIC/
+
+# Environnement et compilation
+.venv/
+bin/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

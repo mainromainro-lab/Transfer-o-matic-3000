@@ -1,0 +1,91 @@
+﻿TRANSFER-O-MATIC 3000 — version bêta 0.7.0 (test privé)
+============================================
+
+PRINCIPE DE SÉCURITÉ DE CETTE VERSION DE TEST
+  L'appli COPIE seulement depuis tes cartes. Elle ne déplace, ne renomme et
+  n'efface jamais rien sur tes cartes, tes unités DJI ou tes caméras.
+  Tu vides tes cartes toi-même, quand tu veux.
+  Chaque fichier est copié sous un nom temporaire, relu sur le disque et
+  comparé à l'original (empreinte SHA-256) avant de prendre son vrai nom.
+  En cas d'échec, le fichier reste à côté avec l'extension .verif_echec :
+  rien n'est supprimé, même côté disque.
+
+MERCI DE NE PAS DIFFUSER CETTE APPLI : version de test réservée à quelques pilotes.
+
+CE QU'IL FAUT
+  - Windows 10 ou 11 (WebView2 est déjà là sur Windows 11 ; sinon Windows
+    le propose, ou installe « Microsoft Edge WebView2 Runtime »).
+  - Python 3.10 à 3.13 (python.org, cocher « Add python.exe to PATH »).
+    Évite 3.14 pour l'instant : un des modules n'est pas encore prêt.
+  - Internet la première fois (modules Python + ffmpeg).
+
+ESSAYER TOUT DE SUITE
+  Double-clique sur lancer.bat. La première fois, il prépare tout
+  (1 à 2 minutes), puis la fenêtre s'ouvre.
+
+FABRIQUER L'EXÉCUTABLE
+  Double-clique sur compiler.bat. À la fin, le dossier
+  dist\TRANSFER-O-MATIC 3000\ s'ouvre : l'appli est
+  « TRANSFER-O-MATIC 3000.exe ». Garde tout ce dossier ensemble
+  (tu peux le déplacer où tu veux et faire un raccourci sur le bureau).
+  Windows SmartScreen peut afficher « Windows a protégé votre ordinateur »
+  car l'exe n'est pas signé : « Informations complémentaires » › « Exécuter
+  quand même ».
+
+OÙ SONT LES DONNÉES DE L'APPLI
+  %APPDATA%\TransferOMatic\         réglages, déjà importés, historique
+  %LOCALAPPDATA%\TransferOMatic\    vignettes (cache, supprimable)
+  Pour repartir de zéro (écran WELCOME ABOARD) : renomme le premier dossier.
+
+NOUVEAU EN 0.7 : LE DÉPÔT ET LES SESSIONS
+  01 Dépôt : branche tes cartes une par une. Pour chacune, « Déposer » :
+  ses nouveaux fichiers sont copiés et vérifiés dans le dossier
+  « _DEPOT TRANSFER-O-MATIC » (dans ton dossier des rushs). Dès que c'est
+  marqué « déposée », tu peux la débrancher et passer à la suivante.
+  Quand tout est là : « Tout est déposé, organiser ».
+  02 Session : les jours qui se suivent sont regroupés (un jour ou tout un
+  road trip). Coupe ou fusionne si besoin. Un dossier par session et par
+  frame, daté du DERNIER jour, avec une seule suite de numéros de vol.
+  Plusieurs spots possibles : 1 spot → « SPOT », 2 → « SPOT1-SPOT2 »,
+  3 et plus → seul le mot-clé reste dans le nom.
+  05 Rangement : les fichiers sortent du dépôt vers leurs dossiers, sans
+  recopie (même disque). Le dépôt se vide tout seul. N'y touche pas à la main.
+  Coupure (carte retirée, appli fermée) : rien n'est perdu. Rebranche et
+  redépose : seuls les fichiers manquants sont copiés. Ce qui n'est pas encore
+  rangé t'attend dans « déjà dans le dépôt » au prochain lancement.
+  Déjà rangés auparavant ? Ils ne sont pas redéposés (pas de doublon), sauf
+  si tu coches « les redéposer aussi » sur la carte.
+
+RECONNAISSANCE DE L'APPAREIL (0.6)
+  Dès qu'une source est lue, le dépôt affiche l'appareil qui a filmé
+  (O3, O4, O4 Pro, Osmo Action 6, téléphone…), le n° de série de l'unité,
+  la frame proposée et le dossier où ça va. L'appli lit seulement quelques
+  Ko de métadonnées dans chaque vidéo, sans rien modifier.
+  Dans Matériel, chaque frame a sa fiche : châssis, forme, VTX avec son
+  n° de série, caméra embarquée (option). Une même unité montée sur deux
+  frames (ex. O4 Pro déplacé) : mets son n° sur les deux, l'appli te
+  demandera laquelle au branchement.
+
+LIMITES CONNUES
+  - Une unité DJI O3 / O4 Pro branchée en USB apparaît comme deux sources
+    (InternalStorage et SD_Card) : dépose les deux, avec la même frame.
+    L'appli retient ensuite la frame de chaque volume.
+  - Action cam : au dépôt, indique la frame qui la porte. Dépose drones ET
+    action cam avant d'organiser, pour que les vols soient appariés.
+  - Les vidéos du téléphone, une GoPro ou d'anciens rushs déjà sur ton disque :
+    « Déposer depuis un dossier ». Le dossier d'origine n'est jamais modifié.
+  - Le dépôt demande de la place libre sur le disque des rushs (la taille des
+    cartes déposées) jusqu'au rangement.
+  - La relecture de vérification peut être servie par le cache de Windows
+    pour les très petits fichiers ; la comparaison de taille et d'empreinte
+    reste faite.
+  - Les polices viennent d'Internet ; hors ligne, une police système
+    les remplace (aucun impact sur la copie).
+  - Pas encore de version Mac.
+
+EN CAS DE SOUCI OU POUR UNE IDÉE
+  Bouton « ? » en haut à droite › « Bug ou idée ? » : ouvre le formulaire de
+  retours avec le rapport de diagnostic déjà rempli. Joins une capture si possible.
+  Formulaire : https://docs.google.com/forms/d/e/1FAIpQLScn4PcWkE2CcXBbvuv7uHIVw_Jy4XI4g0PAxyf1v2pZqyIggQ/viewform
+
+© 2026 Romain (KRIV). Tous droits réservés. Reproduction et diffusion interdites sans accord écrit.

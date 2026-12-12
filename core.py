@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import appareil
 
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.1-beta"
+VERSION = "0.7.2-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}
@@ -264,10 +264,16 @@ def parse_ct(ct):
         return None
 
 
-def start_time(meta, mtime, duration, mode):
+# appareils DJI : ils écrivent l'heure LOCALE dans les métadonnées MP4 en la marquant UTC
+DJI_LOCAL_TIME = ("O3", "O4", "O4P", "OA6", "OA")
+
+
+def start_time(meta, mtime, duration, mode, device=""):
     """Heure locale de début du clip.
     auto : compare l'heure des métadonnées (UTC) et la date du fichier pour éviter les horloges
-    décalées (certaines caméras écrivent l'heure locale en la marquant UTC)."""
+    décalées (certaines caméras écrivent l'heure locale en la marquant UTC).
+    Si la date du fichier ne tranche pas (VTX sans horloge, date du fichier fausse), un appareil DJI
+    est lu en heure locale : sinon ses clips prennent +1 h (+2 h en été) et se rangent après les autres."""
     file_start = datetime.fromtimestamp(mtime) - timedelta(seconds=duration)
     ct = parse_ct(meta)
     if mode == "file" or not ct:
@@ -283,7 +289,19 @@ def start_time(meta, mtime, duration, mode):
         return as_local, "métadonnées"
     if abs(as_naive - file_start) <= tol:
         return as_naive, "métadonnées (heure locale)"
+    if device in DJI_LOCAL_TIME:
+        return as_naive, "métadonnées DJI (heure locale)"
     return as_local, "métadonnées"
+
+
+def retime(m, mode):
+    """Recalcule début, fin et jour d'un clip à partir de ses métadonnées brutes."""
+    dur = m.get("duration") or 0.0
+    start, how = start_time(m.get("creation"), m["mtime"], dur, mode, m.get("device", ""))
+    m.update(start=start.isoformat(timespec="seconds"),
+             end=(start + timedelta(seconds=dur)).isoformat(timespec="seconds"),
+             day=start.strftime("%Y-%m-%d"), time_source=how)
+    return m
 
 
 def scan_source(root, cfg, index, progress=None):
@@ -305,8 +323,8 @@ def scan_source(root, cfg, index, progress=None):
         is_video = ext in VIDEO_EXT
         meta = probe(p) if is_video else {}
         dur = meta.get("duration", 0.0)
-        start, how = start_time(meta.get("creation"), st.st_mtime, dur, cfg.data["time_mode"])
         dev = appareil.identify(p) if is_video else {"device": "", "label": "", "family": "autre", "serial": ""}
+        start, how = start_time(meta.get("creation"), st.st_mtime, dur, cfg.data["time_mode"], dev["device"])
         key = Index.key(os.path.basename(p), st.st_size, st.st_mtime)
         done = index.find(key)
         media.append({
@@ -314,7 +332,7 @@ def scan_source(root, cfg, index, progress=None):
             "ext": ext, "size": st.st_size, "mtime": st.st_mtime, "video": is_video,
             "start": start.isoformat(timespec="seconds"), "duration": round(dur, 2),
             "end": (start + timedelta(seconds=dur)).isoformat(timespec="seconds"),
-            "day": start.strftime("%Y-%m-%d"), "time_source": how, "key": key,
+            "day": start.strftime("%Y-%m-%d"), "time_source": how, "creation": meta.get("creation") or "", "key": key,
             "imported": done["dest"] if done else None, "imported_on": done.get("date") if done else None,
             "device": dev["device"], "device_label": dev["label"], "family": dev["family"], "serial": dev["serial"],
         })
@@ -916,12 +934,21 @@ class Depot:
 
     def deposits(self):
         out = []
+        mode = self.cfg.data.get("time_mode", "auto")
         for man in self.manifests():
             d = man["dir"]
             media = []
+            relu = False
             for m in man.get("media", []):
                 if m.get("range"):
                     continue
+                if m.get("video") and "creation" not in m:   # dépôt d'avant la 0.7.2 : heure brute relue une fois
+                    fp = os.path.join(d, m["file"])
+                    if os.path.isfile(fp):
+                        m["creation"] = probe(fp).get("creation") or ""
+                        relu = True
+                if m.get("video"):
+                    retime(m, mode)   # l'heure suit toujours la règle actuelle (réglage « heure des vidéos » compris)
                 m = dict(m, path=os.path.join(d, m["file"]), rel=m["file"], depot_id=man["id"],
                          id=hashlib.sha1((man["id"] + m["file"]).encode()).hexdigest()[:10])
                 if not os.path.isfile(m["path"]):
@@ -930,6 +957,8 @@ class Depot:
                 m["imported"] = done["dest"] if done else None
                 media.append(m)
             man["live"] = media
+            if relu and man.get("status") != "en cours":
+                self.save(man)
             if media or man.get("status") == "en cours":
                 out.append(man)
         return out
@@ -1068,7 +1097,7 @@ class Depositor(Copier):
                     raise IOError("empreinte différente à la relecture")
                 st["phase"] = "dépôt"
                 keep = {k: m[k] for k in ("name", "ext", "size", "mtime", "video", "start", "duration", "end", "day",
-                                          "time_source", "key", "device", "device_label", "family", "serial") if k in m}
+                                          "time_source", "creation", "key", "device", "device_label", "family", "serial") if k in m}
                 man["media"].append(dict(keep, file=rel, sha256=sha, force=bool(m.get("force"))))
                 self._side(m, rel)
                 self.depot.save(man)

@@ -284,7 +284,7 @@ const spotLabel=sp=>{const u=[...new Set(sp.map(x=>x.toUpperCase().replace(/-/g,
 function buildSessions(days){const key=days.map(d=>d.day).join(',');if(S._sk===key&&S.sessions)return;S._sk=key;const out=[];let cur=null;
   for(const d of days){if(cur&&dayDiff(cur.days[cur.days.length-1],d.day)<=1)cur.days.push(d.day);else{cur={days:[d.day],spots:[],session:''};out.push(cur)}}
   for(const s of out)for(const day of s.days){const k=S.known[day];if(k){if(k.spot&&!s.spots.length)s.spots=k.spot.split('-').filter(Boolean);if(k.session&&!s.session)s.session=k.session}}
-  S.sessions=out}
+  S.sessions=out;applyDraft()}
 function sessFrames(s){const n={};for(const src of selSources()){const x=S.sel[src.id];if(x.role!=='fpv')continue;const f=FOLD(x.frame);for(const d of src.days)if(s.days.includes(d.day))n[f]=(n[f]||0)+(S.reimport?d.count:d.new)}
   if(!Object.keys(n).length)for(const src of selSources()){const x=S.sel[src.id];if(x.role==='cam'&&x.frame)n[FOLD(x.frame)]=0}return n}
 const sessName=(s,f)=>[s.days[s.days.length-1].replace(/-/g,'_'),spotLabel(s.spots),f,s.session].filter(Boolean).join(' ');
@@ -431,7 +431,11 @@ function renderHelp(){$('veil').style.display=$('drawer').style.display=S.help?'
 
 /* ============ rendu ============ */
 let lastScreen='';
-function render(){if(!S.cfg)return;const sc=document.querySelector('#content .scroll'),keep=sc&&lastScreen===S.screen?sc.scrollTop:0;$('content').innerHTML=(R[S.screen]||R.home)();lastScreen=S.screen;const ns=document.querySelector('#content .scroll');if(ns&&keep)ns.scrollTop=keep;renderTop();renderHelp()}
+function render(){if(!S.cfg)return;const sc=document.querySelector('#content .scroll'),keep=sc&&lastScreen===S.screen?sc.scrollTop:0;$('content').innerHTML=(R[S.screen]||R.home)();lastScreen=S.screen;const ns=document.querySelector('#content .scroll');if(ns&&keep)ns.scrollTop=keep;renderTop();renderHelp();saveDraft()}
+/* brouillon : sessions (spots, mot-clé), catégories et frames choisies, gardés même si on ferme l'appli ou qu'on la met à jour */
+let draftT=null,draftLast='';
+function saveDraft(){if(!S.sessions&&!Object.keys(S.cats).length)return;const j=JSON.stringify({sessions:(S.sessions||[]).map(x=>({days:x.days,spots:x.spots,session:x.session})),cats:S.cats,camframes:S.camFrames});if(j===draftLast)return;draftLast=j;clearTimeout(draftT);draftT=setTimeout(()=>call('save_draft',JSON.parse(j)),400)}
+function applyDraft(){const D=S.draft;if(!D||!S.sessions)return;for(const s of S.sessions){const o=(D.sessions||[]).find(x=>x.days.some(d=>s.days.includes(d)));if(o){if(!s.spots.length&&o.spots)s.spots=[...o.spots];if(!s.session&&o.session)s.session=o.session}}}
 
 /* ============ actions ============ */
 const sig=(r,dp)=>JSON.stringify([r.map(s=>[s.id,s.status,s.count,s.new,s.progress,s.to_deposit,s.in_depot,s.job&&[s.job.done,s.job.running,s.job.errors,Math.round(s.job.bytes/1e6)]]),dp.map(d=>[d.id,d.status,d.count,d.role,d.frame])]);
@@ -480,7 +484,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
     case 'showall':S.showAll=!S.showAll;render();break;
     case 'start':{const ok=await call('start_copy');if(ok){S.copy=null;go('copie');pollCopy()}break}
     case 'stopcopy':call('stop_copy');break;
-    case 'newimport':S.sel={};S.days={};S.sessions=null;S._sk=null;S.cats={};S.pair=null;S.summary=null;S.copy=null;S.reimport=false;S.media={};await refreshSources();go('home');break;
+    case 'newimport':S.draft=null;draftLast='';S.sel={};S.days={};S.sessions=null;S._sk=null;S.cats={};S.pair=null;S.summary=null;S.copy=null;S.reimport=false;S.media={};await refreshSources();go('home');break;
     case 'feedback':{const txt=await diagText();await call('open_feedback',txt);toast('Formulaire ouvert dans ton navigateur');break}
     case 'diag':{const txt=await diagText();try{await navigator.clipboard.writeText(txt);toast('Rapport copié')}catch(err){toast('Copie impossible')}break}
   }});
@@ -491,7 +495,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.srcReimp){S.sel[d.srcReimp].reimp=t.checked;render()}
   if(d.depRole){const [role,frame]=t.value.split(':');const x=S.sel[d.depRole];x.role=role;x.frame=role==='cam'?(S.cfg.cam_mount||''):frame;await call('set_deposit_role',d.depRole,x.role,x.frame);S.pair=null;S.summary=null;await refreshSources();render()}
   if(d.depCamframe){const x=S.sel[d.depCamframe];x.frame=t.value;await call('set_deposit_role',d.depCamframe,'cam',x.frame);S.pair=null;S.summary=null}
-  if(d.sspotin!==undefined&&t.value.trim()){const s=S.sessions[+d.sspotin],v=t.value.trim().toUpperCase().replace(/-/g,' ');if(!s.spots.includes(v))s.spots.push(v);S.summary=null;render()}
+  if(d.sspotin!==undefined&&t.value.trim()){const s=S.sessions[+d.sspotin],v=t.value.trim().toUpperCase().replace(/-/g,' ');if(!s.spots.includes(v))s.spots.push(v);S.summary=null;if(!S.cfg.spots.some(x=>x.name===v))S.cfg=await call('save_settings',{spots:[...S.cfg.spots,v]});render()}
   if(d.camframe){S.camFrames[d.camframe]=t.value;S.summary=null}
   if(d.gearVtx!==undefined){const f=S.gear.frames[+d.gearVtx];f.vtx=t.value;if(f.serial&&(S.cfg.units[f.serial]||{}).device!==t.value)f.serial='';render()}
   if(d.gearF&&t.tagName==='SELECT')S.gear.frames[+d.i][d.gearF]=t.value;
@@ -505,7 +509,7 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.gearF&&t.tagName==='INPUT'){S.gear.frames[+d.i][d.gearF]=t.value;if(d.gearF==='cam'&&(!t.value)!==(!S.gear.frames[+d.i]._camShown)){S.gear.frames[+d.i]._camShown=!!t.value;const pos=t.selectionStart;render();const n=document.querySelector(`[data-gear-f="cam"][data-i="${d.i}"]`);if(n){n.focus();n.setSelectionRange(pos,pos)}}}
   if(d.spotin){S.days[d.spotin].spot=t.value.toUpperCase();S.summary=null;updPrev(d.spotin)}
   if(d.sess){S.days[d.sess].session=t.value;S.summary=null;updPrev(d.sess)}
-  if(d.skw!==undefined){S.sessions[+d.skw].session=t.value;S.summary=null;updSPrev(+d.skw)}
+  if(d.skw!==undefined){S.sessions[+d.skw].session=t.value;S.summary=null;updSPrev(+d.skw);saveDraft()}
   if(d.hq!==undefined){S.hq=t.value;const pos=t.selectionStart;render();const n=document.querySelector('[data-hq]');n.focus();n.setSelectionRange(pos,pos)}});
 document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(!t){if(S.hover){S.hover=null;updThumb()}return}const r=t.getBoundingClientRect();S.hover={id:t.dataset.thumb,f:Math.max(0,Math.min(.999,(e.clientX-r.left)/r.width))};if(!S.full[t.dataset.thumb]&&t.dataset.sid){job({id:t.dataset.thumb,sid:t.dataset.sid},true,true);pump()}updThumb()});
 let lastHover=null;function updThumb(){const ids=[lastHover,S.hover&&S.hover.id].filter(Boolean);lastHover=S.hover&&S.hover.id;for(const id of ids){const el=document.querySelector(`[data-thumb="${id}"]`),th=S.thumbs[id];if(!el||!th||!th.length)continue;const h=S.hover&&S.hover.id===id;el.style.backgroundImage=`url('${th[h&&th.length>1?Math.min(th.length-1,Math.floor(S.hover.f*th.length)):Math.floor(th.length/2)]}')`;
@@ -513,7 +517,7 @@ let lastHover=null;function updThumb(){const ids=[lastHover,S.hover&&S.hover.id]
 document.addEventListener('keydown',e=>{if(S.screen!=='tri'||!S.hover||e.target.tagName==='INPUT')return;const i=keyCats.indexOf(e.key);const cats=S.cfg.categories;if(i>=0&&i<cats.length){S.cats[S.hover.id]=S.cats[S.hover.id]===cats[i].label?'':cats[i].label;render()}});
 
 /* ============ démarrage ============ */
-(async()=>{await ready;S.cfg=await call('get_state');if(S.cfg.zoom&&S.cfg.zoom!==1)document.documentElement.style.zoom=S.cfg.zoom;S.screen=!S.cfg.beta_ok?'beta':S.cfg.onboarded?'home':'welcome';render();await refreshSources();render();
+(async()=>{await ready;S.cfg=await call('get_state');S.draft=(await call('get_draft'))||null;if(S.draft){S.cats=Object.assign({},S.draft.cats||{});S.camFrames=Object.assign({},S.draft.camframes||{});draftLast=JSON.stringify({sessions:S.draft.sessions||[],cats:S.cats,camframes:S.camFrames})}if(S.cfg.zoom&&S.cfg.zoom!==1)document.documentElement.style.zoom=S.cfg.zoom;S.screen=!S.cfg.beta_ok?'beta':S.cfg.onboarded?'home':'welcome';render();await refreshSources();render();
   setInterval(()=>{if(['home','welcome'].includes(S.screen)||S.screen==='session')refreshSources()},1500)})();
 }
 </script>

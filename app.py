@@ -444,6 +444,11 @@ class Api:
                 "bytes": sum(p["size"] for p in self._plan if not p["skip"]), "cleared": False}
         if ok or item["errors"]:
             self._history.add(item)
+        if ok and not item["errors"]:
+            try:
+                os.remove(self._draft_path())      # rangement fait : le brouillon ne sert plus
+            except OSError:
+                pass
         try:
             self._depot.mark_ranged(self._plan, res)
         except Exception:
@@ -457,6 +462,28 @@ class Api:
             if src["status"] == "prête":
                 self.rescan(sid)
         return item
+
+    # ------------------------------------------------ brouillon (saisies en cours)
+    def _draft_path(self):
+        return os.path.join(core.app_dir(), "brouillon.json")
+
+    def save_draft(self, data):
+        """Spots, mot-clé de session, catégories et frames choisis : gardés tant que le rangement n'est pas fait,
+        même si on ferme l'appli ou qu'on la met à jour."""
+        try:
+            d = {"sessions": [{"days": [str(x) for x in s.get("days", [])][:60],
+                               "spots": [core.clean(x).upper() for x in s.get("spots", [])][:10],
+                               "session": core.clean(s.get("session", ""))[:40]} for s in (data or {}).get("sessions", [])][:100],
+                 "cats": {str(k): str(v)[:40] for k, v in ((data or {}).get("cats") or {}).items()},
+                 "camframes": {str(k): core.clean(v).upper() for k, v in ((data or {}).get("camframes") or {}).items()}}
+            core.write_json(self._draft_path(), d)
+            return True
+        except Exception:
+            traceback.print_exc()
+            return False
+
+    def get_draft(self):
+        return core.read_json(self._draft_path(), None)
 
     def get_history(self):
         return self._history.items

@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import appareil
 
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.6-beta"
+VERSION = "0.7.7-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}
@@ -328,6 +328,24 @@ def start_time(meta, mtime, duration, mode, device="", name=""):
     return as_local, "métadonnées"
 
 
+def estimate_durations(media, mode):
+    """Vidéo coupée (crash, batterie débranchée : la fin du fichier manque) : sa durée est illisible.
+    On l'estime avec le débit des autres vidéos du même appareil (taille ÷ débit), pour qu'elle garde
+    sa place et que la facecam ou la stick cam filmée pendant ce vol s'y associe quand même."""
+    rates = {}
+    for m in media:
+        if m.get("video") and (m.get("duration") or 0) > 5 and m.get("size"):
+            rates.setdefault(m.get("device") or m.get("ext"), []).append(m["size"] / m["duration"])
+    for m in media:
+        if not m.get("video") or (m.get("duration") or 0) > 0 or not m.get("size"):
+            continue
+        r = sorted(rates.get(m.get("device") or m.get("ext")) or [x for v in rates.values() for x in v])  # même carte
+        if r:
+            m["duration"] = round(m["size"] / r[len(r) // 2], 2)
+            m["duration_est"] = True
+            retime(m, mode)
+
+
 def retime(m, mode):
     """Recalcule début, fin et jour d'un clip à partir de ses métadonnées brutes."""
     dur = m.get("duration") or 0.0
@@ -372,6 +390,7 @@ def scan_source(root, cfg, index, progress=None):
         })
         if progress:
             progress(i + 1, len(files))
+    estimate_durations(media, cfg.data["time_mode"])
     return media
 
 
@@ -1078,6 +1097,7 @@ class Depot:
                 done = None if m.get("force") else self.index.find(m["key"])
                 m["imported"] = done["dest"] if done else None
                 media.append(m)
+            estimate_durations(media, mode)
             man["live"] = media
             if relu and man.get("status") != "en cours":
                 self.save(man)

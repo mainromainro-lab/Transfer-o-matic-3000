@@ -1,4 +1,4 @@
-﻿TRANSFER-O-MATIC 3000 — version bêta 0.7.4 (test privé)
+﻿TRANSFER-O-MATIC 3000 — version bêta 0.7.5 (test privé)
 ============================================
 
 PRINCIPE DE SÉCURITÉ DE CETTE VERSION DE TEST

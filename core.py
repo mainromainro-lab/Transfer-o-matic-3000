@@ -265,7 +265,9 @@ def parse_ct(ct):
 
 
 # appareils DJI : ils écrivent l'heure LOCALE dans les métadonnées MP4 en la marquant UTC
-DJI_LOCAL_TIME = ("O3", "O4", "O4P", "OA6", "OA")
+DJI_LOCAL_TIME = ("O3", "O4", "O4P")
+# Osmo Action : heure UTC vraie (montre réglée sur le fuseau), convertie en heure locale
+DJI_TRUE_UTC = ("OA6", "OA")
 
 
 def start_time(meta, mtime, duration, mode, device=""):
@@ -284,6 +286,10 @@ def start_time(meta, mtime, duration, mode, device=""):
         return as_local, "métadonnées"
     if mode == "local":
         return as_naive, "métadonnées (heure locale)"
+    if device in DJI_TRUE_UTC:
+        # Osmo Action : vraie heure UTC dans la vidéo ET date du fichier en UTC. Comparer les deux
+        # faisait prendre l'heure UTC pour l'heure locale (1 h trop tôt en hiver, facecam avant les vols).
+        return as_local, "métadonnées (UTC)"
     tol = timedelta(minutes=20)
     if abs(as_local - file_start) <= tol:
         return as_local, "métadonnées"

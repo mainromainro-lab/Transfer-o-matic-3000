@@ -265,7 +265,7 @@ R.home=()=>{grad('accueil');const srcs=S.sources.filter(s=>s.status!=='déconnec
     return `<div style="display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid rgba(30,30,28,.1)"><input type="checkbox" data-src-on="${d.id}" ${x.on&&!run?'checked':''} ${run?'disabled':''} style="width:18px;height:18px;margin-top:2px;accent-color:#1E1E1C" title="à organiser maintenant">
     <div style="flex:1;min-width:0"><div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap"><span class="ok">✓</span><span style="font-size:15px">${esc(main.label||d.label)}</span>${main.short?`<span class="mono" style="font-size:12px;color:#625E57">${esc(main.short)}</span>`:''}<span class="m">${esc(d.letter?d.letter+' '+d.label:d.label)}</span>${bad?'<span class="m warn">incomplet · rebranche et redépose</span>':''}${run?'<span class="m">en cours…</span>':''}</div>
     <div class="m" style="margin-top:3px">${d.days.map(x=>`${x.day.slice(8,10)}.${x.day.slice(5,7)}`).join(' · ')}</div>
-    ${run?'':`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">${roleSel(d,x,'data-dep-role','data-dep-camframe')}</div>`}</div>
+    ${run?'':`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">${roleSel(d,x,'data-dep-role','data-dep-camframe')}<select class="in" data-dep-shift="${d.id}" title="Si l'horloge de cet appareil était mal réglée, décale l'heure de tous ses clips" style="font-size:13px;width:auto">${[-2,-1,0,1,2].map(h=>`<option value="${h}" ${(d.shift||0)===h?'selected':''}>${h?`heure ${h>0?'+':'−'}${Math.abs(h)} h`:'heure juste'}</option>`).join('')}</select></div>`}</div>
     <span class="m" style="flex:none;text-align:right">${d.count} vidéo${d.count>1?'s':''}<br>${fmtGB(d.bytes)}</span></div>`};
   return `<div class="head"><span class="m">01 — dépôt</span><h1>Dépose tes rushs.</h1><p>Branche tes cartes une par une. Chacune est copiée et vérifiée dans le dépôt, puis tu peux la débrancher.</p></div>
   <div class="scroll"><div class="sec"><div class="m" style="margin-bottom:10px">branché maintenant</div>${srcs.map(card).join('')||'<div class="empty" style="padding:8px 0 18px;color:#625E57">Branche une carte, une unité DJI ou une caméra : elle apparaît ici toute seule.</div>'}
@@ -490,6 +490,7 @@ document.addEventListener('change',async e=>{const t=e.target,d=t.dataset;
   if(d.srcCamframe){S.sel[d.srcCamframe].frame=t.value}
   if(d.srcReimp){S.sel[d.srcReimp].reimp=t.checked;render()}
   if(d.depRole){const [role,frame]=t.value.split(':');const x=S.sel[d.depRole];x.role=role;x.frame=role==='cam'?(S.cfg.cam_mount||''):frame;await call('set_deposit_role',d.depRole,x.role,x.frame);S.pair=null;S.summary=null;await refreshSources();render()}
+  if(d.depShift){await call('set_deposit_shift',d.depShift,+t.value);S.pair=null;S.summary=null;await refreshSources();render();toast('Heure décalée · regarde l\'aperçu')}
   if(d.depCamframe){const x=S.sel[d.depCamframe];x.frame=t.value;await call('set_deposit_role',d.depCamframe,'cam',x.frame);S.pair=null;S.summary=null}
   if(d.sspotin!==undefined&&t.value.trim()){const s=S.sessions[+d.sspotin],v=t.value.trim().toUpperCase().replace(/-/g,' ');if(!s.spots.includes(v))s.spots.push(v);S.summary=null;render()}
   if(d.camframe){S.camFrames[d.camframe]=t.value;S.summary=null}

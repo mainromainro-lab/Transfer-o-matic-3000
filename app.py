@@ -182,7 +182,7 @@ class Api:
                 d["count"] += 1
                 d["new"] += 0 if m["imported"] else 1
                 d["first"] = min(d["first"], m["start"]); d["last"] = max(d["last"], m["end"])
-            out.append({k: s[k] for k in ("id", "root", "letter", "label", "serial", "kind", "status", "progress", "manual", "frame")}
+            out.append({k: s[k] for k in ("id", "root", "letter", "label", "serial", "kind", "status", "progress", "manual", "frame", "shift")}
                        | {"auto": s.get("auto")}
                        | {"count": len(med), "new": sum(1 for m in med if not m["imported"]),
                           "bytes": sum(m["size"] for m in med), "days": sorted(days.values(), key=lambda d: d["day"]),
@@ -201,13 +201,13 @@ class Api:
             for d in self._depot.deposits():
                 sid = "dep-" + d["id"]
                 old = (self._deps or {}).get(sid)
-                if old and len(old["media"]) == len(d["live"]) and old.get("role") == d.get("role") and old.get("frame") == d.get("frame") and old.get("status") == d.get("status"):
+                if old and len(old["media"]) == len(d["live"]) and old.get("role") == d.get("role") and old.get("frame") == d.get("frame") and old.get("status") == d.get("status") and old.get("shift", 0) == (d.get("shift") or 0):
                     deps[sid] = old
                     continue
                 deps[sid] = {"id": sid, "did": d["id"], "root": d["dir"], "letter": d.get("letter", ""), "label": d.get("label", ""),
                              "serial": d.get("volume", ""), "kind": d.get("kind", ""), "status": d.get("status", ""),
                              "role": d.get("role", "fpv"), "frame": d.get("frame", ""), "created": d.get("created", ""),
-                             "errors": d.get("errors", 0), "media": d["live"], "manual": True,
+                             "errors": d.get("errors", 0), "shift": d.get("shift") or 0, "media": d["live"], "manual": True,
                              "auto": core.suggest(self._cfg, d["live"])}
             self._deps = deps
         return self._deps
@@ -292,6 +292,15 @@ class Api:
         self._load_deps(force=True)
         return True
 
+    def set_deposit_shift(self, sid, hours):
+        """Décale l'heure de tous les clips d'un dépôt (horloge de l'appareil mal réglée)."""
+        d = self._load_deps().get(sid)
+        if not d:
+            return False
+        self._depot.set_shift(d["did"], hours)
+        self._load_deps(force=True)
+        return True
+
     def _summ(self, s):
         med = s["media"]
         days = {}
@@ -300,7 +309,7 @@ class Api:
             d["count"] += 1
             d["new"] += 0 if m["imported"] else 1
             d["first"] = min(d["first"], m["start"]); d["last"] = max(d["last"], m["end"])
-        return ({k: s.get(k) for k in ("id", "root", "letter", "label", "serial", "kind", "status", "progress", "manual", "frame")}
+        return ({k: s.get(k) for k in ("id", "root", "letter", "label", "serial", "kind", "status", "progress", "manual", "frame", "shift")}
                 | {"auto": s.get("auto")}
                 | {"count": len(med), "new": sum(1 for m in med if not m["imported"]),
                    "bytes": sum(m["size"] for m in med), "days": sorted(days.values(), key=lambda d: d["day"]),

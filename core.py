@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import appareil
 
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.2-beta"
+VERSION = "0.7.3-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}
@@ -265,7 +265,9 @@ def parse_ct(ct):
 
 
 # appareils DJI : ils écrivent l'heure LOCALE dans les métadonnées MP4 en la marquant UTC
-DJI_LOCAL_TIME = ("O3", "O4", "O4P", "OA6", "OA")
+DJI_LOCAL_TIME = ("O3", "O4", "O4P")
+# Osmo Action : heure UTC vraie (montre réglée sur le fuseau), convertie en heure locale
+DJI_TRUE_UTC = ("OA6", "OA")
 
 
 def start_time(meta, mtime, duration, mode, device=""):
@@ -284,6 +286,10 @@ def start_time(meta, mtime, duration, mode, device=""):
         return as_local, "métadonnées"
     if mode == "local":
         return as_naive, "métadonnées (heure locale)"
+    if device in DJI_TRUE_UTC:
+        # Osmo Action : vraie heure UTC dans la vidéo ET date du fichier en UTC. Comparer les deux
+        # faisait prendre l'heure UTC pour l'heure locale (1 h trop tôt en hiver, facecam avant les vols).
+        return as_local, "métadonnées (UTC)"
     tol = timedelta(minutes=20)
     if abs(as_local - file_start) <= tol:
         return as_local, "métadonnées"
@@ -951,6 +957,11 @@ class Depot:
                     retime(m, mode)   # l'heure suit toujours la règle actuelle (réglage « heure des vidéos » compris)
                 m = dict(m, path=os.path.join(d, m["file"]), rel=m["file"], depot_id=man["id"],
                          id=hashlib.sha1((man["id"] + m["file"]).encode()).hexdigest()[:10])
+                shift = man.get("shift") or 0   # horloge de l'appareil décalée : réglée à la main au dépôt (heures)
+                if shift and m.get("start"):
+                    st0 = datetime.fromisoformat(m["start"]) + timedelta(hours=shift)
+                    m.update(start=st0.isoformat(timespec="seconds"), day=st0.strftime("%Y-%m-%d"),
+                             end=(st0 + timedelta(seconds=m.get("duration") or 0)).isoformat(timespec="seconds"))
                 if not os.path.isfile(m["path"]):
                     continue
                 done = None if m.get("force") else self.index.find(m["key"])
@@ -992,6 +1003,13 @@ class Depot:
                "role": role, "frame": frame, "status": "en cours", "errors": 0, "media": [], "sides": []}
         self.save(man)
         return man
+
+    def set_shift(self, did, hours):
+        d = self.get(did)
+        if d:
+            d["shift"] = max(-12, min(12, int(hours)))
+            self.save(d)
+        return bool(d)
 
     def set_role(self, did, role, frame):
         d = self.get(did)

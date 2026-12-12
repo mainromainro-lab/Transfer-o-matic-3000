@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import appareil
 
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.7-beta"
+VERSION = "0.7.8-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}
@@ -716,7 +716,7 @@ def assign(items, index, overrides=None, cats=None, tol=45, face_min=10, folders
         c["late"] = bool(c["kind"] == "solo" and any(x["known"] and sk(x["day"]) == sk(c["day"]) and fold(x["frame"]) == fold(c["mount"])
                                                    and x["start"] > c["start"] for x in known))
         c["vol_known"] = bool(f and f["known"])
-        c["suggest"] = {"onboard": "ONBOARD", "solo": "ONBOARD", "facecam": "FACECAM"}.get(c["kind"])
+        c["suggest"] = {"onboard": "ONBOARD", "solo": "ONBOARD"}.get(c["kind"])
         flight = f
         if not f:
             same = [x for x in flights if x["day"] == c["day"]]

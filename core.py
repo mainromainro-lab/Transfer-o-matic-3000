@@ -270,53 +270,61 @@ DJI_LOCAL_TIME = ("O3", "O4", "O4P")
 DJI_TRUE_UTC = ("OA6", "OA")
 
 
-_DJI_NAME = re.compile(r"^DJI_(\d{14})_\d+", re.I)
+# heure de début écrite dans le nom par l'appareil (heure LOCALE) :
+# DJI_20261212162607_0001_D (O4, O4 Pro, Osmo), VID20261024155512 / VID_20261024_155512 / PXL_… / IMG_… (téléphones)
+_NAME_TIME = re.compile(r"(?<!\d)(20\d{2})(\d{2})(\d{2})[_-]?(\d{2})(\d{2})(\d{2})(?!\d)")
 
 
 def name_time(name):
-    """O4, O4 Pro, Osmo Action : le nom DJI_AAAAMMJJHHMMSS_… porte l'heure LOCALE de début, toujours juste
-    (les métadonnées et la date du fichier peuvent être en UTC ou en heure locale marquée UTC, selon l'appareil)."""
-    mt = _DJI_NAME.match(name or "")
+    """Heure locale de début lue dans le nom du fichier, ou None."""
+    mt = _NAME_TIME.search(os.path.splitext(name or "")[0])
     if not mt:
         return None
     try:
-        return datetime.strptime(mt.group(1), "%Y%m%d%H%M%S")
+        return datetime(*(int(x) for x in mt.groups()))
     except ValueError:
         return None
 
 
 def start_time(meta, mtime, duration, mode, device="", name=""):
-    """Heure locale de début du clip.
-    auto : compare l'heure des métadonnées (UTC) et la date du fichier pour éviter les horloges
-    décalées (certaines caméras écrivent l'heure locale en la marquant UTC).
-    Si la date du fichier ne tranche pas (VTX sans horloge, date du fichier fausse), un appareil DJI
-    est lu en heure locale : sinon ses clips prennent +1 h (+2 h en été) et se rangent après les autres."""
-    file_start = datetime.fromtimestamp(mtime) - timedelta(seconds=duration)
-    if mode == "auto":
-        nt = name_time(name)
-        if nt:
-            return nt, "nom du fichier DJI"
+    """Heure locale de DÉBUT du clip, sans réglage, quel que soit l'appareil.
+    Constaté sur de vrais rushs (O3, O4, O4 Pro, Osmo Action 6, téléphones, été et hiver) :
+    - l'heure dans le nom (DJI_…, VID…) est l'heure locale de début, toujours juste ;
+    - O3 / O4 / O4 Pro écrivent l'heure LOCALE marquée UTC dans la vidéo ; la date de leurs fichiers est
+      souvent fausse d'1 à 2 h ;
+    - Osmo Action et caméras « normales » écrivent la vraie heure UTC ;
+    - certains téléphones écrivent l'heure de FIN dans la vidéo.
+    auto : nom (s'il est cohérent avec la vidéo) > règle connue de l'appareil > l'interprétation de la vidéo
+    qui colle à la date du fichier (début ou fin, UTC ou locale)."""
+    dur = timedelta(seconds=duration or 0)
+    file_start = datetime.fromtimestamp(mtime) - dur
     ct = parse_ct(meta)
-    if mode == "file" or not ct:
+    if mode == "file" or (mode != "auto" and not ct):
         return file_start, "fichier"
-    as_local = ct.astimezone().replace(tzinfo=None)       # vraie conversion UTC -> local
-    as_naive = ct.replace(tzinfo=None)                    # heure écrite telle quelle
+    as_local = ct.astimezone().replace(tzinfo=None) if ct else None   # vraie conversion UTC -> local
+    as_naive = ct.replace(tzinfo=None) if ct else None                # heure écrite telle quelle
     if mode == "meta":
         return as_local, "métadonnées"
     if mode == "local":
         return as_naive, "métadonnées (heure locale)"
-    if mode == "auto" and device in DJI_LOCAL_TIME:
-        # O3 / O4 / O4 Pro : heure LOCALE marquée UTC dans la vidéo.
-        # La date du fichier ne sert pas d'arbitre : sur l'O4 elle est décalée pareil et trompait la comparaison.
+    nt = name_time(name)
+    if nt:
+        # le nom fait foi s'il ne contredit pas la vidéo (même instant, au début ou à la fin, UTC ou locale)
+        cands = [x for x in (as_local, as_naive, as_local and as_local - dur, as_naive and as_naive - dur) if x]
+        if not cands or any(abs(nt - x) <= timedelta(minutes=2) for x in cands):
+            return nt, "nom du fichier"
+    if not ct:
+        return file_start, "fichier"
+    if device in DJI_LOCAL_TIME:
         return as_naive, "métadonnées DJI (heure locale)"
     if device in DJI_TRUE_UTC:
-        # Osmo Action (fichier renommé) : la vidéo porte la vraie heure UTC
         return as_local, "métadonnées (UTC)"
-    tol = timedelta(minutes=20)
-    if abs(as_local - file_start) <= tol:
-        return as_local, "métadonnées"
-    if abs(as_naive - file_start) <= tol:
-        return as_naive, "métadonnées (heure locale)"
+    # autre appareil : on garde l'interprétation qui colle le mieux à la date du fichier
+    cands = [(as_local, "métadonnées"), (as_naive, "métadonnées (heure locale)"),
+             (as_local - dur, "métadonnées (heure de fin)"), (as_naive - dur, "métadonnées (heure locale de fin)")]
+    best = min(cands, key=lambda c: abs(c[0] - file_start))
+    if abs(best[0] - file_start) <= timedelta(minutes=20):
+        return best
     return as_local, "métadonnées"
 
 
@@ -530,42 +538,89 @@ def number_flights(fpv):
     return fpv
 
 
-def clock_shift(cam, flights, fold=lambda x: x, span=600, step=2):
-    """Horloge des lunettes / VTX décalée de quelques minutes par rapport à l'action cam : on cherche, par jour
-    et par frame, le décalage (± 10 min) qui fait le mieux coïncider les vols avec les clips de la caméra,
-    et on l'utilise seulement pour l'association (les heures et les noms ne changent pas).
-    Gardé seulement si au moins 2 vols tombent alors dans un clip : sinon aucun décalage."""
-    groups = {}
+def cam_source(c):
+    """Une caméra = une horloge : n° de série de l'appareil, sinon le dépôt (la carte) d'où vient le clip."""
+    return c.get("serial") or c.get("depot_id") or c.get("src") or ""
+
+
+def clock_shift(cam, flights, fold=lambda x: x, near=600, far=2 * 3600):
+    """Horloges qui ne sont pas d'accord entre l'action cam (ou le téléphone) et les lunettes / VTX :
+    quelques minutes de dérive (vu sur de vrais rushs : 0 à 4 min selon les sessions) ou un fuseau mal
+    réglé (heures pile). On cherche le décalage qui fait le mieux coïncider les vols avec les clips, et on
+    s'en sert seulement pour l'association : les heures et les noms des fichiers ne changent pas.
+    1) par jour, tous vols confondus : heure pile la plus probable (0, ± 1 h, ± 2 h), retenue hors 0 seulement
+       si c'est net : au moins 3 vols et la moitié des vols du jour couverts, et 2 de plus qu'à 0 ;
+    2) par jour et par frame : affinage à ± 10 min autour, gardé si au moins 2 vols tombent alors dans un clip.
+    Chaque caméra a sa propre horloge : le calcul est fait caméra par caméra.
+    Sinon aucun décalage : un clip qui ne recouvre aucun vol reste « hors vol » (B-roll, etc.).
+    Renvoie {(caméra, jour, frame): décalage en secondes à ajouter aux heures des vols}."""
+    out = {}
+    by_src = {}
+    for c in cam:
+        by_src.setdefault(cam_source(c), []).append(c)
+    for src, cl in by_src.items():
+        for k, d in _clock_shift_one(cl, flights, fold, near, far).items():
+            out[(src,) + k] = d
+    return out
+
+
+def _clock_shift_one(cam, flights, fold, near, far):
+    res = {}
+    days = {}
     for f in flights:
-        f["shift"] = 0
-        groups.setdefault((f["day"], fold(f["frame"])), []).append(f)
-    for (day, _), fl in groups.items():
-        clips = [(dt(c["start"]), dt(c["end"])) for c in cam if c["day"] == day and c["end"] > c["start"]]
-        fl = [(f, dt(f["start"]), dt(f["end"])) for f in fl]
-        if len(clips) < 2 or len(fl) < 2:
+        days.setdefault(f["day"], []).append(f)
+    for day, dfl in days.items():
+        d0 = datetime.fromisoformat(day).date()
+        clips = [(dt(c["start"]).timestamp(), dt(c["end"]).timestamp()) for c in cam
+                 if c["end"] > c["start"] and abs((dt(c["start"]).date() - d0).days) <= 1]
+        if len(clips) < 2 or len(dfl) < 2:
             continue
 
-        def score(d):
-            sh = timedelta(seconds=d)
+        def score(fl, d):
             tot, hits = 0.0, 0
-            for f, a, b in fl:
-                a, b = a + sh, b + sh
-                best = max(((min(ce, b) - max(cs, a)).total_seconds() for cs, ce in clips), default=0)
+            for a, b in fl:
+                a, b = a + d, b + d
+                best = max((min(ce, b) - max(cs, a) for cs, ce in clips), default=0)
                 if best > 0:
                     tot += best
-                    if b > a and best >= .8 * (b - a).total_seconds():
+                    if b > a and best >= .8 * (b - a):
                         hits += 1
             return tot, hits
 
-        base = score(0)[0]
-        best_d, (best_t, best_h) = 0, score(0)
-        for d in range(-span, span + 1, step):
-            t, h = score(d)
-            if t > best_t + 1e-6 or (abs(t - best_t) < 1e-6 and abs(d) < abs(best_d)):
-                best_d, best_t, best_h = d, t, h
-        if best_d and best_h >= 2 and best_t >= base + 30:
-            for f, _, _ in fl:
-                f["shift"] = best_d
+        def search(fl, centre, span, step=10):
+            best = (centre, *score(fl, centre))
+            for d in list(range(centre - span, centre + span + 1, step)):
+                t, h = score(fl, d)
+                if (h, t) > (best[2], best[1]) or ((h, t) == (best[2], best[1]) and abs(d) < abs(best[0])):
+                    best = (d, t, h)
+            c = best[0]
+            for d in range(c - step, c + step + 1):          # affinage à la seconde
+                t, h = score(fl, d)
+                if (h, t) > (best[2], best[1]) or ((h, t) == (best[2], best[1]) and abs(d) < abs(best[0])):
+                    best = (d, t, h)
+            return best
+
+        allfl = [(dt(f["start"]).timestamp(), dt(f["end"]).timestamp()) for f in dfl]
+        base = search(allfl, 0, near)
+        centre = 0
+        for c in range(-far, far + 1, 3600):
+            if c == 0:
+                continue
+            d2, t2, h2 = search(allfl, c, near)
+            if h2 >= 3 and h2 >= len(allfl) / 2 and h2 >= base[2] + 2 and (h2, t2) > (base[2], base[1]):
+                base, centre = (d2, t2, h2), c
+        groups = {}
+        for f in dfl:
+            groups.setdefault(fold(f["frame"]), []).append(f)
+        for fl in groups.values():
+            ft = [(dt(f["start"]).timestamp(), dt(f["end"]).timestamp()) for f in fl]
+            t0, h0 = score(ft, centre)
+            d, t, h = search(ft, centre, near)
+            if not (h >= 2 and (h, t) > (h0, t0 + 30)):
+                d = centre
+            if d:
+                res[(day, fold(fl[0]["frame"]))] = d
+    return res
 
 
 def assign(items, index, overrides=None, cats=None, tol=45, face_min=10, folders=None, sess_of=None):
@@ -599,11 +654,11 @@ def assign(items, index, overrides=None, cats=None, tol=45, face_min=10, folders
     fl_new = [{"start": m["start"], "end": m["end"], "day": m["day"], "frame": m["frame"], "known": False, "m": m} for m in fpv]
 
     def overlap(c, f, pad):
-        sh = f.get("shift", 0)
+        sh = shifts.get((cam_source(c), f["day"], fold(f["frame"])), 0)
         fs, fe = dt(f["start"]) + timedelta(seconds=sh - pad), dt(f["end"]) + timedelta(seconds=sh + pad)
         return (min(dt(c["end"]), fe) - max(dt(c["start"]), fs)).total_seconds()
 
-    clock_shift(cam, fl_new + known, fold)
+    shifts = clock_shift(cam, fl_new + known, fold)
 
     onboard_tags = {"ONBOARD"}
     tag_of = {x.get("label"): x.get("tag") for x in (cats.get("__defs__") or [])}

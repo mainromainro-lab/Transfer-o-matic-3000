@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 import appareil
 
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.5-beta"
+VERSION = "0.7.6-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}
@@ -530,6 +530,44 @@ def number_flights(fpv):
     return fpv
 
 
+def clock_shift(cam, flights, fold=lambda x: x, span=600, step=2):
+    """Horloge des lunettes / VTX décalée de quelques minutes par rapport à l'action cam : on cherche, par jour
+    et par frame, le décalage (± 10 min) qui fait le mieux coïncider les vols avec les clips de la caméra,
+    et on l'utilise seulement pour l'association (les heures et les noms ne changent pas).
+    Gardé seulement si au moins 2 vols tombent alors dans un clip : sinon aucun décalage."""
+    groups = {}
+    for f in flights:
+        f["shift"] = 0
+        groups.setdefault((f["day"], fold(f["frame"])), []).append(f)
+    for (day, _), fl in groups.items():
+        clips = [(dt(c["start"]), dt(c["end"])) for c in cam if c["day"] == day and c["end"] > c["start"]]
+        fl = [(f, dt(f["start"]), dt(f["end"])) for f in fl]
+        if len(clips) < 2 or len(fl) < 2:
+            continue
+
+        def score(d):
+            sh = timedelta(seconds=d)
+            tot, hits = 0.0, 0
+            for f, a, b in fl:
+                a, b = a + sh, b + sh
+                best = max(((min(ce, b) - max(cs, a)).total_seconds() for cs, ce in clips), default=0)
+                if best > 0:
+                    tot += best
+                    if b > a and best >= .8 * (b - a).total_seconds():
+                        hits += 1
+            return tot, hits
+
+        base = score(0)[0]
+        best_d, (best_t, best_h) = 0, score(0)
+        for d in range(-span, span + 1, step):
+            t, h = score(d)
+            if t > best_t + 1e-6 or (abs(t - best_t) < 1e-6 and abs(d) < abs(best_d)):
+                best_d, best_t, best_h = d, t, h
+        if best_d and best_h >= 2 and best_t >= base + 30:
+            for f, _, _ in fl:
+                f["shift"] = best_d
+
+
 def assign(items, index, overrides=None, cats=None, tol=45, face_min=10, folders=None, sess_of=None):
     """Numérote les vols et range chaque clip d'autre caméra, dans l'ordre chronologique.
     Chaque clip caméra a sa frame de montage (c["frame"], vide = tenue à la main) :
@@ -561,8 +599,11 @@ def assign(items, index, overrides=None, cats=None, tol=45, face_min=10, folders
     fl_new = [{"start": m["start"], "end": m["end"], "day": m["day"], "frame": m["frame"], "known": False, "m": m} for m in fpv]
 
     def overlap(c, f, pad):
-        fs, fe = dt(f["start"]) - timedelta(seconds=pad), dt(f["end"]) + timedelta(seconds=pad)
+        sh = f.get("shift", 0)
+        fs, fe = dt(f["start"]) + timedelta(seconds=sh - pad), dt(f["end"]) + timedelta(seconds=sh + pad)
         return (min(dt(c["end"]), fe) - max(dt(c["start"]), fs)).total_seconds()
+
+    clock_shift(cam, fl_new + known, fold)
 
     onboard_tags = {"ONBOARD"}
     tag_of = {x.get("label"): x.get("tag") for x in (cats.get("__defs__") or [])}

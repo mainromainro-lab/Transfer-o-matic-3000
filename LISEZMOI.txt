@@ -83,7 +83,7 @@ LIMITES CONNUES
     reste faite.
   - Les polices viennent d'Internet ; hors ligne, une police système
     les remplace (aucun impact sur la copie).
-  - Version Mac : première version, encore jamais essayée avec de vraies cartes.
+  - Version Mac : toute première version, puces M1 et plus récentes seulement.
 
 EN CAS DE SOUCI OU POUR UNE IDÉE
   Bouton « ? » en haut à droite › « Bug ou idée ? » : ouvre le formulaire de

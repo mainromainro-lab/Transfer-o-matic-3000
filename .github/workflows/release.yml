@@ -1,16 +1,27 @@
-name: Compiler l'exe Windows
+name: Compiler l'appli (Windows et Mac)
 
 # Se lance quand on publie une release sur GitHub, ou à la main (onglet Actions).
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      cible:
+        description: "Quelle version compiler ?"
+        type: choice
+        options: [tout, windows, mac]
+        default: tout
+      brouillon:
+        description: "Tag d'une release en brouillon ou recevoir le zip Mac (vide : aucun)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
   windows:
+    if: github.event_name == 'release' || inputs.cible != 'mac'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -61,13 +72,93 @@ jobs:
         run: Compress-Archive -Path "dist\TRANSFER-O-MATIC 3000" -DestinationPath "TRANSFER-O-MATIC-3000-windows.zip"
 
       - name: Garder le zip (lancement manuel)
+        if: github.event_name != 'release'
+        continue-on-error: true   # stockage gratuit plein : l'essai reste valable
         uses: actions/upload-artifact@v4
         with:
           name: TRANSFER-O-MATIC-3000-windows
           path: TRANSFER-O-MATIC-3000-windows.zip
+          retention-days: 5
 
       - name: Ajouter le zip a la release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" TRANSFER-O-MATIC-3000-windows.zip --clobber
+
+  mac:
+    if: github.event_name == 'release' || inputs.cible != 'windows'
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - name: Le brouillon existe ?
+        if: inputs.brouillon != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.brouillon }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=10" --jq '.[] | select(.draft) | "brouillon : tag=\(.tag_name) titre=\(.name)"'
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,tagName
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: ffmpeg deja compile ?
+        id: ff
+        uses: actions/cache/restore@v4
+        with:
+          path: bin
+          key: ffmpeg-mac-${{ hashFiles('outils_mac/ffmpeg.sh') }}
+
+      - name: ffmpeg
+        if: steps.ff.outputs.cache-hit != 'true'
+        run: |
+          outils_mac/ffmpeg.sh
+
+      - name: Garder ffmpeg pour la prochaine fois
+        if: steps.ff.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: bin
+          key: ffmpeg-mac-${{ hashFiles('outils_mac/ffmpeg.sh') }}
+
+      - name: Fabrication de l'appli
+        run: outils_mac/compiler.sh
+
+      - name: Ecran de taille normale
+        run: python outils_mac/ecran.py
+
+      - name: Essai complet avec de fausses cartes
+        run: python outils_mac/essai.py captures
+
+      - name: Essai de l'appli compilee
+        if: success() || failure()
+        run: outils_mac/essai_app.sh captures
+
+      # petites images dans le journal : visibles meme quand le stockage des artefacts est plein
+      - name: Captures de l'essai
+        if: (success() || failure()) && github.event_name != 'release'
+        run: |
+          for f in captures/*.png; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 1440 "$f" --out "${f%.png}.jpg" > /dev/null
+            echo "CAPTURE $(basename "${f%.png}") $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
+          done
+
+      - name: Garder le zip (lancement manuel)
+        if: github.event_name != 'release'
+        continue-on-error: true   # stockage gratuit plein : l'essai reste valable
+        uses: actions/upload-artifact@v4
+        with:
+          name: TRANSFER-O-MATIC-3000-mac
+          path: TRANSFER-O-MATIC-3000-mac.zip
+          retention-days: 5
+
+      - name: Ajouter le zip a la release
+        if: github.event_name == 'release' || inputs.brouillon != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.brouillon }}
+        run: gh release upload "$TAG" TRANSFER-O-MATIC-3000-mac.zip --clobber

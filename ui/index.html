@@ -29,7 +29,7 @@ button{cursor:pointer}
 #panel canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(1px) saturate(1.06);transform:scale(1.02)}
 #panel .grain{position:absolute;inset:0;width:100%;height:100%;opacity:.48;mix-blend-mode:soft-light;pointer-events:none}
 .chip{position:relative;align-self:flex-start;background:rgba(255,255,255,.08);color:#E9EEF5;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16)}
-.pbox{position:relative;background:rgba(5,8,16,.32);border-radius:16px;padding:18px 20px 20px;margin:0 -6px;backdrop-filter:blur(6px)}
+.pbox{position:relative;background:rgba(5,8,16,.32);border-radius:16px;padding:18px 20px 20px;margin:0 -6px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .pbig{font-size:96px;font-weight:300;letter-spacing:-.05em;line-height:.9}
 .plabel{font-size:28px;font-weight:300;letter-spacing:-.02em;margin-top:8px}
 #content{flex:1;min-width:0;border-left:1px solid rgba(30,30,28,.12);background:#F1EEE9;display:flex;flex-direction:column;overflow:hidden}
@@ -48,6 +48,9 @@ button{cursor:pointer}
 .pill.dash{border-style:dashed;color:#625E57}
 .in{height:40px;border:none;border-bottom:1px solid rgba(30,30,28,.35);background:transparent;font-size:17px;padding:0 2px;outline:none}
 .in:focus{border-bottom-color:#1E1E1C}
+/* Mac : menus déroulants au même style que sous Windows (sinon macOS impose les siens), chemins longs coupés */
+html.mac select.in{-webkit-appearance:none;appearance:none;border-radius:0;padding-right:20px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%231E1E1C' stroke-width='1.3'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 4px center}
+html.mac .mono{overflow-wrap:anywhere}
 .card{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px solid rgba(30,30,28,.14);border-radius:12px;background:#F6F4F0;margin-bottom:10px}
 .card.off{opacity:.55}
 .det{margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(30,30,28,.045)}
@@ -136,6 +139,8 @@ const call=async(fn,...a)=>{await ready;try{return await API[fn](...a)}catch(e){
 
 /* ============ état ============ */
 const S={camFrames:{},known:{},screen:'home',cfg:null,sources:[],sel:{},days:{},cats:{},pair:null,summary:null,copy:null,result:null,history:[],filter:'Tout',size:'M',help:false,faq:-1,reimport:false,gear:null,thumbs:{},hover:null,showAll:false};
+/* séparateur de chemin affiché : / sur Mac, \ sous Windows */
+const SEP=()=>S.cfg&&S.cfg.mac?'/':'\\';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const go=sc=>{S.screen=sc;render()};
@@ -182,7 +187,7 @@ function detHtml(s){const a=s.auto,sel=S.sel[s.id];if(!a||s.status!=='prête')re
   if(sel.ask&&sel.ask.length)h+=`<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="font-size:13px">Cette unité passe d'une frame à l'autre. Elle était sur :</span>${sel.ask.map(f=>`<button class="pill ${sel.frame===f?'on':''}" style="height:30px;font-size:13px" data-src-pick="${s.id}" data-v="${esc(f)}">${esc(f)}</button>`).join('')}</div>`;
   else if(a.role==='fpv'&&a.new_unit&&sel.role==='fpv'&&sel.frame&&a.serial)h+=`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="font-size:13px;color:#625E57">Unité pas encore associée à une frame.</span><button class="pill" style="height:30px;font-size:13px" data-link-unit="${esc(a.serial)}" data-v="${esc(sel.frame)}">Associer à ${esc(sel.frame)}</button></div>`;
   else if(a.role==='cam'&&a.serial&&!a.frame&&sel.role==='cam'&&sel.frame&&main.family==='action')h+=`<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="font-size:13px;color:#625E57">Cette caméra est toujours sur ${esc(sel.frame)} ?</span><button class="pill" style="height:30px;font-size:13px" data-link-unit="${esc(a.serial)}" data-v="${esc(sel.frame)}">Oui, l'associer</button></div>`;
-  const dest=sel.role==='fpv'?(sel.frame?`RUSH ${esc(FOLD(sel.frame))}\\ <span style="color:#625E57">· vols numérotés</span>`:'<span style="color:#A3402A">choisis la frame</span>'):`${sel.frame?'action cam sur '+esc(sel.frame):'caméra à la main'} <span style="color:#625E57">· tu la tries à l'étape 03</span>`;
+  const dest=sel.role==='fpv'?(sel.frame?`RUSH ${esc(FOLD(sel.frame))}${SEP()} <span style="color:#625E57">· vols numérotés</span>`:'<span style="color:#A3402A">choisis la frame</span>'):`${sel.frame?'action cam sur '+esc(sel.frame):'caméra à la main'} <span style="color:#625E57">· tu la tries à l'étape 03</span>`;
   h+=`<div class="mono" style="font-size:12px;margin-top:6px">→ ${dest}</div>`;
   return h+'</div>'}
 
@@ -253,7 +258,7 @@ R.home=()=>{grad('accueil');const srcs=S.sources.filter(s=>s.status!=='déconnec
     const fin=!run&&!todo&&(done||s.in_depot)&&!(j&&(j.errors||j.stopped));let state='';
     if(run)state=`<div style="margin-top:12px"><div class="m">dépôt en cours · ${j.done}/${j.total} · ne débranche pas</div><div class="bar" style="height:2px;margin-top:8px"><div style="width:${Math.round(j.bytes/Math.max(1,j.bytes_total)*100)}%;background:#1E1E1C"></div></div></div>`;
     else if(done&&(j.errors||j.stopped))state=`<div style="margin-top:12px;font-size:13px"><span class="warn">✗ dépôt incomplet</span> <span style="color:#625E57">· ${j.errors?j.errors+' fichier(s) en erreur':'arrêté'} · ce qui est déjà déposé est gardé, redépose pour finir</span>${(j.msgs||[]).slice(-3).map(t=>`<div class="mono" style="font-size:11px;color:#625E57;margin-top:4px">${esc(t)}</div>`).join('')}</div>`;
-    else if(done||(s.status==='prête'&&!todo&&s.in_depot))state=`<div class="m ok" style="margin-top:12px">✓ ${done?`déposée · ${j.total} fichier${j.total>1?'s':''} copié${j.total>1?'s':''} et vérifié${j.total>1?'s':''}`:'déjà dans le dépôt'} · tu peux débrancher</div>`;
+    else if(done||(s.status==='prête'&&!todo&&s.in_depot))state=`<div class="m ok" style="margin-top:12px">✓ ${done?`déposée · ${j.total} fichier${j.total>1?'s':''} copié${j.total>1?'s':''} et vérifié${j.total>1?'s':''}`:'déjà dans le dépôt'} · tu peux ${S.cfg.mac?`l'éjecter puis la débrancher</div>${s.manual||s.status==='déconnectée'?'':`<button class="btn sm" style="margin-top:8px" data-eject="${s.id}">⏏ Éjecter</button>`}`:'débrancher</div>'}`;
     return `<div class="card"><div style="flex:1;min-width:0"><div style="font-size:17px">${esc(lbl)} <span class="m" style="margin-left:6px">${kind}</span></div>
     <div class="m" style="margin-top:3px">${s.status==='lecture'?`lecture… ${s.progress[0]}/${s.progress[1]}`:s.status==='prête'?(days||'aucune vidéo trouvée'):esc(s.status)}</div>${detHtml(s)}
     ${run||fin?'':`<div style="display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap">${roleSel(s,x,'data-src-role','data-src-camframe')}
@@ -275,7 +280,7 @@ R.home=()=>{grad('accueil');const srcs=S.sources.filter(s=>s.status!=='déconnec
 
 function daysOf(){const days={};for(const s of selSources())for(const d of s.days)if(S.reimport||d.new){const x=days[d.day]||(days[d.day]={day:d.day,count:0,frames:new Set(),first:d.first,last:d.last});x.count+=S.reimport?d.count:d.new;if(S.sel[s.id].role==='fpv')x.frames.add(FOLD(S.sel[s.id].frame));x.camFrame=x.camFrame||(S.sel[s.id].role==='cam'?S.sel[s.id].frame:'');x.first=x.first<d.first?x.first:d.first;x.last=x.last>d.last?x.last:d.last}const out=Object.values(days).sort((a,b)=>a.day<b.day?-1:1);for(const x of out)if(!x.frames.size){const k=S.known[x.day];(k&&k.frames.length?k.frames:[x.camFrame]).forEach(f=>f&&x.frames.add(FOLD(f)))}return out}
 const FOLD=n=>{const f=(S.cfg.frames||[]).find(x=>x.name===n);return f&&f.folder||n};
-const prevHtml=(day,frames)=>{const v=S.days[day];return frames.map(f=>`…\\RUSH ${esc(f)}\\<b style="font-weight:500;color:#1E1E1C">${esc([day.replace(/-/g,'_'),(v.spot||'').toUpperCase(),f,v.session].filter(Boolean).join(' '))}</b>\\`).join('<br>')};
+const prevHtml=(day,frames)=>{const v=S.days[day];return frames.map(f=>`…${SEP()}RUSH ${esc(f)}${SEP()}<b style="font-weight:500;color:#1E1E1C">${esc([day.replace(/-/g,'_'),(v.spot||'').toUpperCase(),f,v.session].filter(Boolean).join(' '))}</b>${SEP()}`).join('<br>')};
 function updPrev(day){const el=document.querySelector(`[data-prev="${day}"]`);if(el)el.innerHTML=prevHtml(day,S._dayFrames[day]||[]);document.querySelectorAll(`[data-spot="${day}"]`).forEach(b=>b.classList.toggle('on',b.dataset.v===S.days[day].spot))}
 const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 const dmm=d=>`${d.slice(8,10)}.${d.slice(5,7)}`;
@@ -288,7 +293,7 @@ function buildSessions(days){const key=days.map(d=>d.day).join(',');if(S._sk===k
 function sessFrames(s){const n={};for(const src of selSources()){const x=S.sel[src.id];if(x.role!=='fpv')continue;const f=FOLD(x.frame);for(const d of src.days)if(s.days.includes(d.day))n[f]=(n[f]||0)+(S.reimport?d.count:d.new)}
   if(!Object.keys(n).length)for(const src of selSources()){const x=S.sel[src.id];if(x.role==='cam'&&x.frame)n[FOLD(x.frame)]=0}return n}
 const sessName=(s,f)=>[s.days[s.days.length-1].replace(/-/g,'_'),spotLabel(s.spots),f,s.session].filter(Boolean).join(' ');
-const sPrev=(s)=>Object.entries(sessFrames(s)).map(([f,n])=>`…\\RUSH ${esc(f)}\\<b style="font-weight:500;color:#1E1E1C">${esc(sessName(s,f))}</b>\\${n?` <span style="color:#625E57">· ${n} vidéo${n>1?'s':''}</span>`:''}`).join('<br>');
+const sPrev=(s)=>Object.entries(sessFrames(s)).map(([f,n])=>`…${SEP()}RUSH ${esc(f)}${SEP()}<b style="font-weight:500;color:#1E1E1C">${esc(sessName(s,f))}</b>${SEP()}${n?` <span style="color:#625E57">· ${n} vidéo${n>1?'s':''}</span>`:''}`).join('<br>');
 function updSPrev(i){const el=document.querySelector(`[data-sprev="${i}"]`);if(el)el.innerHTML=sPrev(S.sessions[i])}
 R.session=()=>{grad('session');const days=daysOf();buildSessions(days);const SS=S.sessions;const byDay=Object.fromEntries(days.map(d=>[d.day,d]));
   const tot=days.reduce((a,d)=>a+d.count,0);
@@ -446,7 +451,7 @@ async function refreshSources(){const r=await call('list_sources');if(!r)return;
   if(S.screen==='home'&&sig(r,dp)!==before){const ae=document.activeElement;if(!ae||ae.tagName!=='SELECT')render()}}
 S.media={};S.deps=[];
 const keyCats=['1','2','3','4','5','6','7','8','9'];
-document.addEventListener('click',async e=>{const t=e.target.closest('[data-act],[data-go],[data-spot],[data-cat],[data-filter],[data-size],[data-open],[data-faq],[data-gear-del],[data-gear-cam],[data-src-forget],[data-delspot],[data-src-pick],[data-link-unit],[data-back],[data-deposit],[data-stopdep],[data-cut],[data-merge],[data-sspot]');if(!t)return;const d=t.dataset;
+document.addEventListener('click',async e=>{const t=e.target.closest('[data-act],[data-go],[data-spot],[data-cat],[data-filter],[data-size],[data-open],[data-faq],[data-gear-del],[data-gear-cam],[data-src-forget],[data-eject],[data-delspot],[data-src-pick],[data-link-unit],[data-back],[data-deposit],[data-stopdep],[data-cut],[data-merge],[data-sspot]');if(!t)return;const d=t.dataset;
   if(d.back){goBack();return}
   if(S.screen==='beta'&&!d.act)return;
   if(d.go){if(MENU.includes(d.go)&&!MENU.includes(S.screen))S.back=S.screen;if(d.go==='history')S.history=await call('get_history');if(d.go==='gear'){S.gear=null;S.cfg=(await call('get_state'))||S.cfg}S.help=false;go(d.go);return}
@@ -465,6 +470,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-act]
   if(d.merge){const i=+d.merge,a=S.sessions[i-1],b=S.sessions[i];a.days=[...a.days,...b.days].sort();b.spots.forEach(x=>{if(!a.spots.includes(x))a.spots.push(x)});a.session=a.session||b.session;S.sessions.splice(i,1);S.pair=null;S.summary=null;render();return}
   if(d.sspot){const s=S.sessions[+d.sspot],k=s.spots.indexOf(d.v);k>=0?s.spots.splice(k,1):s.spots.push(d.v);S.summary=null;render();return}
   if(d.linkUnit){S.cfg=await call('link_unit',d.linkUnit,d.v);await refreshSources();toast('Associé à '+d.v);render();return}
+  if(d.eject){t.disabled=true;const r=await call('eject_source',d.eject);if(r)toast(r.ok?'Éjectée · tu peux débrancher':'Éjection impossible : '+r.msg);if(!r||!r.ok)t.disabled=false;return}
   if(d.srcForget){await call('forget_source',d.srcForget);delete S.sel[d.srcForget];refreshSources().then(render);return}
   if(d.delspot!==undefined){const sp=S.cfg.spots.filter((_,i)=>i!==+d.delspot);S.cfg=await call('save_settings',{spots:sp});render();return}
   switch(d.act){
@@ -512,13 +518,15 @@ document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.sess){S.days[d.sess].session=t.value;S.summary=null;updPrev(d.sess)}
   if(d.skw!==undefined){S.sessions[+d.skw].session=t.value;S.summary=null;updSPrev(+d.skw);saveDraft()}
   if(d.hq!==undefined){S.hq=t.value;const pos=t.selectionStart;render();const n=document.querySelector('[data-hq]');n.focus();n.setSelectionRange(pos,pos)}});
-document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(!t){if(S.hover){S.hover=null;updThumb()}return}const r=t.getBoundingClientRect();S.hover={id:t.dataset.thumb,f:Math.max(0,Math.min(.999,(e.clientX-r.left)/r.width))};if(!S.full[t.dataset.thumb]&&t.dataset.sid){job({id:t.dataset.thumb,sid:t.dataset.sid},true,true);pump()}updThumb()});
+/* Mac : la souris est donnée en pixels de la fenêtre et les vignettes en pixels avant agrandissement (taille 120 %) */
+const zoomSouris=()=>S.cfg&&S.cfg.mac?(S.cfg.zoom||1)*1280/document.getElementById('app').getBoundingClientRect().width:1;
+document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(!t){if(S.hover){S.hover=null;updThumb()}return}const r=t.getBoundingClientRect();S.hover={id:t.dataset.thumb,f:Math.max(0,Math.min(.999,(e.clientX/zoomSouris()-r.left)/r.width))};if(!S.full[t.dataset.thumb]&&t.dataset.sid){job({id:t.dataset.thumb,sid:t.dataset.sid},true,true);pump()}updThumb()});
 let lastHover=null;function updThumb(){const ids=[lastHover,S.hover&&S.hover.id].filter(Boolean);lastHover=S.hover&&S.hover.id;for(const id of ids){const el=document.querySelector(`[data-thumb="${id}"]`),th=S.thumbs[id];if(!el||!th||!th.length)continue;const h=S.hover&&S.hover.id===id;el.style.backgroundImage=`url('${th[h&&th.length>1?Math.min(th.length-1,Math.floor(S.hover.f*th.length)):Math.floor(th.length/2)]}')`;
   const c=S.pair&&S.pair.cam.find(x=>x.id===id),sp=el.querySelector('span');if(c&&c.duration&&sp){const fmt=s=>`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;sp.textContent=h?`${fmt(S.hover.f*c.duration)} / ${fmt(c.duration)}`:fmt(c.duration)}}}
 document.addEventListener('keydown',e=>{if(S.screen!=='tri'||!S.hover||e.target.tagName==='INPUT')return;const i=keyCats.indexOf(e.key);const cats=S.cfg.categories;if(i>=0&&i<cats.length){S.cats[S.hover.id]=S.cats[S.hover.id]===cats[i].label?'':cats[i].label;render()}});
 
 /* ============ démarrage ============ */
-(async()=>{await ready;S.cfg=await call('get_state');S.draft=(await call('get_draft'))||null;if(S.draft){S.cats=Object.assign({},S.draft.cats||{});S.camFrames=Object.assign({},S.draft.camframes||{});draftLast=JSON.stringify({sessions:S.draft.sessions||[],cats:S.cats,camframes:S.camFrames})}if(S.cfg.zoom&&S.cfg.zoom!==1)document.documentElement.style.zoom=S.cfg.zoom;S.screen=!S.cfg.beta_ok?'beta':S.cfg.onboarded?'home':'welcome';render();await refreshSources();render();
+(async()=>{await ready;S.cfg=await call('get_state');if(S.cfg&&S.cfg.mac)document.documentElement.classList.add('mac');S.draft=(await call('get_draft'))||null;if(S.draft){S.cats=Object.assign({},S.draft.cats||{});S.camFrames=Object.assign({},S.draft.camframes||{});draftLast=JSON.stringify({sessions:S.draft.sessions||[],cats:S.cats,camframes:S.camFrames})}if(S.cfg.zoom&&S.cfg.zoom!==1)document.documentElement.style.zoom=S.cfg.zoom;S.screen=!S.cfg.beta_ok?'beta':S.cfg.onboarded?'home':'welcome';render();await refreshSources();render();
   setInterval(()=>{if(['home','welcome'].includes(S.screen)||S.screen==='session')refreshSources()},1500)})();
 }
 </script>

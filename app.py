@@ -36,7 +36,7 @@ class Api:
     # ------------------------------------------------ état général
     def get_state(self):
         d = self._cfg.data
-        return {"version": core.VERSION, "onboarded": d["onboarded"], "root": d["root"], "frames": d["frames"],
+        return {"version": core.VERSION, "mac": core.MAC, "onboarded": d["onboarded"], "root": d["root"], "frames": d["frames"],
                 "cams": d["cams"], "spots": d["spots"], "categories": d["categories"], "time_mode": d["time_mode"],
                 "vtx": {k: {"label": v[0], "store": v[1]} for k, v in core.VTX.items()},
                 "ffmpeg": bool(core.tool("ffmpeg")), "ffprobe": bool(core.tool("ffprobe")),
@@ -129,6 +129,9 @@ class Api:
             if core.remember_units(self._cfg, s["media"]):
                 self._cfg.save()
             s["status"] = "prête"
+        except PermissionError as e:
+            s["status"] = str(e) if core.MAC else "erreur"
+            s["error"] = str(e)
         except Exception as e:
             s["status"] = "erreur"
             s["error"] = str(e)
@@ -162,6 +165,14 @@ class Api:
         for sid in ids:
             self.rescan(sid)
         return True
+
+    def eject_source(self, sid):
+        """Mac : éjecter la carte avant de la débrancher (sinon macOS affiche un avertissement)."""
+        s, j = self._sources.get(sid), self._jobs.get(sid)
+        if not core.MAC or not s or s["manual"] or (j and j.state["running"]):
+            return {"ok": False, "msg": "pas possible maintenant"}
+        ok, msg = core.macos.eject(s["root"])
+        return {"ok": ok, "msg": msg}
 
     def forget_source(self, sid):
         with self._lock:
@@ -506,20 +517,27 @@ def _debloquer_dll():
 
 def main():
     _debloquer_dll()
+    if core.MAC:
+        core.macos.no_lan_lookup()
     import webview
     api = Api()
     ui = core.resource("ui", "index.html")
     # taille : 1280×760 × échelle choisie, réduite si l'écran est trop petit
     scale = float(api._cfg.data.get("ui_scale", 1.2) or 1)
     try:
-        sc = webview.screens[0]
-        scale = max(0.8, min(scale, (sc.width - 40) / 1280, (sc.height - 110) / 760))
+        if core.MAC:
+            w, h = core.macos.screen_room()
+            scale = max(0.8, min(scale, (w - 20) / 1280, (h - 40) / 760))
+        else:
+            sc = webview.screens[0]
+            scale = max(0.8, min(scale, (sc.width - 40) / 1280, (sc.height - 110) / 760))
     except Exception:
         pass
     scale = round(scale, 3)
     api._zoom = scale
+    bord = (0, core.macos.title_height()) if core.MAC else (16, 39)   # cadre de la fenêtre autour du contenu
     win = webview.create_window("TRANSFER-O-MATIC 3000", url=ui, js_api=api,
-                                width=int(1280 * scale) + 16, height=int(760 * scale) + 39,
+                                width=int(1280 * scale) + bord[0], height=int(760 * scale) + bord[1],
                                 resizable=False, background_color="#ECE9E3")
     api._window = win
     # icône : .ico sous Windows (fenêtre + barre des tâches), png ailleurs (Dock du Mac)

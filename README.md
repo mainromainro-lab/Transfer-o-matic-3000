@@ -8,6 +8,8 @@ Vide tes cartes SD de drone FPV en vitesse après une session et range tes rushs
 
 ## 1. Installer
 
+### Windows
+
 1. Va dans **[Releases](../../releases)** (colonne de droite) et ouvre la version la plus récente.
 2. Dans **Assets**, télécharge `TRANSFER-O-MATIC-3000-windows.zip`.
 3. Dézippe-le où tu veux (ex. `Documents\TRANSFER-O-MATIC 3000`). Garde tout le dossier ensemble.
@@ -18,6 +20,19 @@ Pas besoin d'installer Python. Il faut Windows 10 ou 11.
 **Windows affiche « Windows a protégé votre ordinateur » ?** C'est normal, l'exe n'est pas signé : clique **Informations complémentaires** › **Exécuter quand même**.
 
 **Erreur « Python.Runtime » au lancement ?** Clic droit sur le zip téléchargé › **Propriétés** › coche **Débloquer** › **OK**, puis redézippe-le.
+
+### Mac
+
+1. Dans **[Releases](../../releases)**, version la plus récente, télécharge `TRANSFER-O-MATIC-3000-mac.zip` et double-clique dessus.
+2. Glisse **TRANSFER-O-MATIC 3000** dans ton dossier **Applications**.
+3. Ouvre-la. macOS la bloque la première fois, c'est normal : l'appli n'est pas signée auprès d'Apple. Va dans **Réglages Système** › **Confidentialité et sécurité**, descends et clique **Ouvrir quand même**.
+4. Branche une carte : macOS demande si l'appli peut lire les disques amovibles. Clique **Autoriser**.
+
+Il faut un Mac à puce Apple (M1 ou plus récent). Les Mac Intel ne sont pas pris en charge.
+
+**Avant de débrancher une carte**, clique **Éjecter** dans l'appli (ou dans le Finder), sinon macOS affiche un avertissement.
+
+**« Accès refusé » sur une carte ?** **Réglages Système** › **Confidentialité et sécurité** › **Fichiers et dossiers** › active **Volumes amovibles** pour l'appli, puis **Actualiser**.
 
 ## 2. Premier lancement
 
@@ -47,9 +62,9 @@ Résultat : un dossier par session, du type `AAAA_MM_JJ SPOT FRAME nom de sessio
 ## 4. Mettre à jour
 
 1. Télécharge le nouveau zip dans **[Releases](../../releases)**.
-2. Ferme l'appli, supprime l'ancien dossier et dézippe le nouveau à la place.
+2. Ferme l'appli, supprime l'ancienne et mets la nouvelle à la place. Sur Mac, il faut refaire **Ouvrir quand même** à chaque version.
 
-Tes réglages, frames et l'historique des imports sont gardés : ils sont stockés à part, dans `%APPDATA%\TransferOMatic\`.
+Tes réglages, frames et l'historique des imports sont gardés : ils sont stockés à part, dans `%APPDATA%\TransferOMatic\` (Windows) ou `~/Library/Application Support/TransferOMatic/` (Mac).
 
 Pour être prévenu des nouvelles versions : bouton **Watch** en haut de cette page › **Custom** › **Releases**.
 
@@ -65,10 +80,10 @@ Limites connues et détails : voir [LISEZMOI.txt](LISEZMOI.txt).
 
 1. Mets le nouveau code dans le dépôt (et `VERSION` dans `core.py`).
 2. **Releases** › **Draft a new release** › tag `vX.Y.Z-beta` (ex. `v0.7.1-beta`) › coche **Set as a pre-release** › **Publish**.
-3. GitHub compile l'exe tout seul (~5 min, onglet **Actions**) et l'ajoute à la release.
+3. GitHub compile les versions Windows et Mac tout seul (onglet **Actions**) et les ajoute à la release.
 
 Inviter un testeur : **Settings** › **Collaborators** › **Add people** (il lui faut un compte GitHub gratuit).
 
-En local : `lancer.bat` pour tester, `compiler.bat` pour fabriquer l'exe à la main.
+En local : `lancer.bat` pour tester, `compiler.bat` pour fabriquer l'exe à la main (sur un Mac : `outils_mac/compiler.sh`).
 
 © 2026 Romain (KRIV). Tous droits réservés. Reproduction et diffusion interdites sans accord écrit.

@@ -517,6 +517,8 @@ def _debloquer_dll():
 
 def main():
     _debloquer_dll()
+    if core.MAC:
+        core.macos.no_lan_lookup()
     import webview
     api = Api()
     ui = core.resource("ui", "index.html")

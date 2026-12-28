@@ -2,7 +2,7 @@
 © 2026 Romain (KRIV). Tous droits réservés. Reproduction et diffusion interdites sans accord écrit.
 
 Chargé seulement sous macOS : la version Windows n'utilise rien d'ici."""
-import os, plistlib, subprocess, threading
+import os, plistlib, socket, subprocess
 
 VOLUMES = "/Volumes"
 REFUS = "accès refusé · Réglages Système › Confidentialité et sécurité › Fichiers et dossiers, puis Actualiser"
@@ -112,3 +112,10 @@ def title_height():
     from AppKit import NSWindow, NSMakeRect
     r = NSWindow.frameRectForContentRect_styleMask_(NSMakeRect(0, 0, 100, 100), 1 | 2 | 4)   # titre, fermer, réduire
     return int(r.size.height - 100)
+
+
+def no_lan_lookup():
+    """L'interface est servie en interne (127.0.0.1). Au démarrage, Python cherche le nom de cette adresse sur le
+    réseau : macOS affiche alors une demande d'accès au réseau local et la fenêtre reste vide. On évite la recherche."""
+    d_origine = socket.getfqdn
+    socket.getfqdn = lambda name="": "localhost" if name in ("127.0.0.1", "::1", "localhost") else d_origine(name)

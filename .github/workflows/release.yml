@@ -68,10 +68,12 @@ jobs:
         run: Compress-Archive -Path "dist\TRANSFER-O-MATIC 3000" -DestinationPath "TRANSFER-O-MATIC-3000-windows.zip"
 
       - name: Garder le zip (lancement manuel)
+        if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: TRANSFER-O-MATIC-3000-windows
           path: TRANSFER-O-MATIC-3000-windows.zip
+          retention-days: 5
 
       - name: Ajouter le zip a la release
         if: github.event_name == 'release'
@@ -97,10 +99,9 @@ jobs:
           path: bin
           key: ffmpeg-mac-${{ hashFiles('outils_mac/ffmpeg.sh') }}
 
-      - name: ffmpeg (Apple Silicon + Intel)
+      - name: ffmpeg
         if: steps.ff.outputs.cache-hit != 'true'
         run: |
-          which nasm || brew install nasm
           outils_mac/ffmpeg.sh
 
       - name: Garder ffmpeg pour la prochaine fois
@@ -113,11 +114,8 @@ jobs:
       - name: Fabrication de l'appli
         run: outils_mac/compiler.sh
 
-      - name: Garder le zip (lancement manuel)
-        uses: actions/upload-artifact@v4
-        with:
-          name: TRANSFER-O-MATIC-3000-mac
-          path: TRANSFER-O-MATIC-3000-mac.zip
+      - name: Ecran de taille normale
+        run: python outils_mac/ecran.py
 
       - name: Essai complet avec de fausses cartes
         run: python outils_mac/essai.py captures
@@ -126,12 +124,22 @@ jobs:
         if: success() || failure()
         run: outils_mac/essai_app.sh captures
 
+      # petites images dans le journal : visibles meme quand le stockage des artefacts est plein
       - name: Captures de l'essai
-        if: always() && github.event_name != 'release'
+        if: (success() || failure()) && github.event_name != 'release'
+        run: |
+          for f in captures/*.png; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 1440 "$f" --out "${f%.png}.jpg" > /dev/null
+            echo "CAPTURE $(basename "${f%.png}") $(base64 -i "${f%.png}.jpg" | tr -d '\n')"
+          done
+
+      - name: Garder le zip (lancement manuel)
+        if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
-          name: captures-mac
-          path: captures
+          name: TRANSFER-O-MATIC-3000-mac
+          path: TRANSFER-O-MATIC-3000-mac.zip
+          retention-days: 5
 
       - name: Ajouter le zip a la release
         if: github.event_name == 'release'

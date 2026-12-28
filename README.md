@@ -28,7 +28,7 @@ Pas besoin d'installer Python. Il faut Windows 10 ou 11.
 3. Ouvre-la. macOS la bloque la première fois, c'est normal : l'appli n'est pas signée auprès d'Apple. Va dans **Réglages Système** › **Confidentialité et sécurité**, descends et clique **Ouvrir quand même**.
 4. Branche une carte : macOS demande si l'appli peut lire les disques amovibles. Clique **Autoriser**.
 
-Il faut macOS 12 ou plus récent. La même appli marche sur Apple Silicon (M1, M2…) et sur Intel.
+Il faut un Mac à puce Apple (M1 ou plus récent). Les Mac Intel ne sont pas pris en charge.
 
 **Avant de débrancher une carte**, clique **Éjecter** dans l'appli (ou dans le Finder), sinon macOS affiche un avertissement.
 

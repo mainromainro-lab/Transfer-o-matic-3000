@@ -28,6 +28,8 @@ done
 # Signature locale (sans compte développeur Apple) : obligatoire pour démarrer sur Apple Silicon.
 codesign --force --deep --sign - "$APP"
 codesign --verify --deep --strict "$APP"
-lipo -archs "$APP/Contents/MacOS/$NOM" "$APP/Contents/Frameworks/bin/ffmpeg"
+for f in "$APP/Contents/MacOS/$NOM" "$APP"/Contents/Frameworks/bin/ff*; do
+  lipo "$f" -verify_arch arm64 x86_64 || { echo "pas universel : $f"; exit 1; }
+done
 ditto -c -k --keepParent "$APP" TRANSFER-O-MATIC-3000-mac.zip
 ls -la TRANSFER-O-MATIC-3000-mac.zip

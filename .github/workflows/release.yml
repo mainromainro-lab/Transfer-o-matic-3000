@@ -92,7 +92,7 @@ jobs:
 
       - name: ffmpeg deja compile ?
         id: ff
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: bin
           key: ffmpeg-mac-${{ hashFiles('outils_mac/ffmpeg.sh') }}
@@ -102,6 +102,13 @@ jobs:
         run: |
           which nasm || brew install nasm
           outils_mac/ffmpeg.sh
+
+      - name: Garder ffmpeg pour la prochaine fois
+        if: steps.ff.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: bin
+          key: ffmpeg-mac-${{ hashFiles('outils_mac/ffmpeg.sh') }}
 
       - name: Fabrication de l'appli
         run: outils_mac/compiler.sh
@@ -116,6 +123,7 @@ jobs:
         run: python outils_mac/essai.py captures
 
       - name: Essai de l'appli compilee
+        if: success() || failure()
         run: outils_mac/essai_app.sh captures
 
       - name: Captures de l'essai

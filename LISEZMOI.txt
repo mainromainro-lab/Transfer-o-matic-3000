@@ -35,6 +35,8 @@ FABRIQUER L'EXÉCUTABLE
 OÙ SONT LES DONNÉES DE L'APPLI
   %APPDATA%\TransferOMatic\         réglages, déjà importés, historique
   %LOCALAPPDATA%\TransferOMatic\    vignettes (cache, supprimable)
+  Sur Mac : ~/Library/Application Support/TransferOMatic/ et
+  ~/Library/Caches/TransferOMatic/
   Pour repartir de zéro (écran WELCOME ABOARD) : renomme le premier dossier.
 
 NOUVEAU EN 0.7 : LE DÉPÔT ET LES SESSIONS
@@ -81,7 +83,7 @@ LIMITES CONNUES
     reste faite.
   - Les polices viennent d'Internet ; hors ligne, une police système
     les remplace (aucun impact sur la copie).
-  - Pas encore de version Mac.
+  - Version Mac : première version, encore jamais essayée avec de vraies cartes.
 
 EN CAS DE SOUCI OU POUR UNE IDÉE
   Bouton « ? » en haut à droite › « Bug ou idée ? » : ouvre le formulaire de

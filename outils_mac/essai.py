@@ -114,7 +114,7 @@ def scenario():
         # vraie souris sur la vignette : la position lue par la page doit être la bonne, zoom compris
         try:
             import Quartz
-            js("window.__m=null;document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(t){const r=t.getBoundingClientRect();window.__m=JSON.stringify([(e.clientX-r.left)/r.width,e.clientX,r.left,r.width,e.offsetX])}})")
+            js("window.__m='null';document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(t){const r=t.getBoundingClientRect();const z=innerWidth/document.getElementById('app').getBoundingClientRect().width;const s=t.querySelector('span');window.__m=JSON.stringify([(e.clientX/z-r.left)/r.width,s?s.textContent:''])}})")
             r = json.loads(js("(()=>{const r=document.querySelector('[data-thumb]').getBoundingClientRect();return JSON.stringify([r.left,r.top,r.width,r.height,document.getElementById('app').getBoundingClientRect().width])})()"))
             f = win.native.contentRectForFrameRect_(win.native.frame())
             k = f.size.width / r[4]
@@ -124,7 +124,10 @@ def scenario():
                 x, y = f.origin.x + (r[0] + r[2] * part) * k, haut + (r[1] + r[3] / 2) * k
                 for dx in (-2, 0):
                     Quartz.CGEventPost(0, Quartz.CGEventCreateMouseEvent(None, Quartz.kCGEventMouseMoved, (x + dx, y), 0)); time.sleep(.3)
-                print(f"survol à {part} -> lu", js("window.__m"))
+                time.sleep(1.5)
+                lu = json.loads(js("(()=>{const m=JSON.parse(window.__m);if(m)m[1]=document.querySelector('[data-thumb] span').textContent;return JSON.stringify(m)})()"))
+                mn, sec = lu[1].split(" / ")[0].split(":")   # temps affiché sur la vignette pendant le survol
+                verif(f"survol à {part}", abs(int(mn) * 60 + int(sec) - part * 12) <= 1, lu)
         except Exception as e:
             print("survol non mesuré :", e)
         for j in range(js("document.querySelectorAll('[data-thumb]').length")):

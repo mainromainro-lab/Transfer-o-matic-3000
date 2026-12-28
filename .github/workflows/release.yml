@@ -91,6 +91,15 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 40
     steps:
+      - name: Le brouillon existe ?
+        if: inputs.brouillon != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.brouillon }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=10" --jq '.[] | select(.draft) | "brouillon : tag=\(.tag_name) titre=\(.name)"'
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,tagName
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5

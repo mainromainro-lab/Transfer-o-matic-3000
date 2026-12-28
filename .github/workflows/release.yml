@@ -69,6 +69,7 @@ jobs:
 
       - name: Garder le zip (lancement manuel)
         if: github.event_name != 'release'
+        continue-on-error: true   # stockage gratuit plein : l'essai reste valable
         uses: actions/upload-artifact@v4
         with:
           name: TRANSFER-O-MATIC-3000-windows
@@ -135,6 +136,7 @@ jobs:
 
       - name: Garder le zip (lancement manuel)
         if: github.event_name != 'release'
+        continue-on-error: true   # stockage gratuit plein : l'essai reste valable
         uses: actions/upload-artifact@v4
         with:
           name: TRANSFER-O-MATIC-3000-mac

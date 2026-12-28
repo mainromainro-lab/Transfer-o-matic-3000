@@ -90,6 +90,7 @@ def scenario():
         opts = js(f'[...document.querySelector(`[data-src-role="{cam}"]`).options].map(o=>o.value).join("|")')
         saisie(f'[data-src-role="{cam}"]', next(o for o in opts.split("|") if o.startswith("cam")), "change")
         photo("1-depot")
+        subprocess.run(["screencapture", "-x", "-R", "192,90,480,300", os.path.join(CAPT, "1b-grain.png")])
         for i in (vols, cam):
             clic(f'[data-deposit="{i}"]')
             attends(f"document.querySelector(`[data-eject=\"{i}\"]`)", "carte déposée")
@@ -113,8 +114,8 @@ def scenario():
         # vraie souris sur la vignette : la position lue par la page doit être la bonne, zoom compris
         try:
             import Quartz
-            js("window.__m=null;document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(t){const r=t.getBoundingClientRect();window.__m=(e.clientX-r.left)/r.width}})")
-            r = json.loads(js("(()=>{const r=document.querySelector('[data-thumb]').getBoundingClientRect();return JSON.stringify([r.left,r.top,r.width,r.height,innerWidth])})()"))
+            js("window.__m=null;document.addEventListener('mousemove',e=>{const t=e.target.closest('[data-thumb]');if(t){const r=t.getBoundingClientRect();window.__m=JSON.stringify([(e.clientX-r.left)/r.width,e.clientX,r.left,r.width,e.offsetX])}})")
+            r = json.loads(js("(()=>{const r=document.querySelector('[data-thumb]').getBoundingClientRect();return JSON.stringify([r.left,r.top,r.width,r.height,document.getElementById('app').getBoundingClientRect().width])})()"))
             f = win.native.contentRectForFrameRect_(win.native.frame())
             k = f.size.width / r[4]
             H = Quartz.CGDisplayBounds(Quartz.CGMainDisplayID()).size.height

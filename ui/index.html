@@ -48,6 +48,9 @@ button{cursor:pointer}
 .pill.dash{border-style:dashed;color:#625E57}
 .in{height:40px;border:none;border-bottom:1px solid rgba(30,30,28,.35);background:transparent;font-size:17px;padding:0 2px;outline:none}
 .in:focus{border-bottom-color:#1E1E1C}
+/* Mac : menus déroulants au même style que sous Windows (sinon macOS impose les siens), chemins longs coupés */
+html.mac select.in{-webkit-appearance:none;appearance:none;border-radius:0;padding-right:20px;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%231E1E1C' stroke-width='1.3'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 4px center}
+html.mac .mono{overflow-wrap:anywhere}
 .card{display:flex;align-items:center;gap:16px;padding:14px 16px;border:1px solid rgba(30,30,28,.14);border-radius:12px;background:#F6F4F0;margin-bottom:10px}
 .card.off{opacity:.55}
 .det{margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(30,30,28,.045)}
@@ -521,7 +524,7 @@ let lastHover=null;function updThumb(){const ids=[lastHover,S.hover&&S.hover.id]
 document.addEventListener('keydown',e=>{if(S.screen!=='tri'||!S.hover||e.target.tagName==='INPUT')return;const i=keyCats.indexOf(e.key);const cats=S.cfg.categories;if(i>=0&&i<cats.length){S.cats[S.hover.id]=S.cats[S.hover.id]===cats[i].label?'':cats[i].label;render()}});
 
 /* ============ démarrage ============ */
-(async()=>{await ready;S.cfg=await call('get_state');S.draft=(await call('get_draft'))||null;if(S.draft){S.cats=Object.assign({},S.draft.cats||{});S.camFrames=Object.assign({},S.draft.camframes||{});draftLast=JSON.stringify({sessions:S.draft.sessions||[],cats:S.cats,camframes:S.camFrames})}if(S.cfg.zoom&&S.cfg.zoom!==1)document.documentElement.style.zoom=S.cfg.zoom;S.screen=!S.cfg.beta_ok?'beta':S.cfg.onboarded?'home':'welcome';render();await refreshSources();render();
+(async()=>{await ready;S.cfg=await call('get_state');if(S.cfg&&S.cfg.mac)document.documentElement.classList.add('mac');S.draft=(await call('get_draft'))||null;if(S.draft){S.cats=Object.assign({},S.draft.cats||{});S.camFrames=Object.assign({},S.draft.camframes||{});draftLast=JSON.stringify({sessions:S.draft.sessions||[],cats:S.cats,camframes:S.camFrames})}if(S.cfg.zoom&&S.cfg.zoom!==1)document.documentElement.style.zoom=S.cfg.zoom;S.screen=!S.cfg.beta_ok?'beta':S.cfg.onboarded?'home':'welcome';render();await refreshSources();render();
   setInterval(()=>{if(['home','welcome'].includes(S.screen)||S.screen==='session')refreshSources()},1500)})();
 }
 </script>

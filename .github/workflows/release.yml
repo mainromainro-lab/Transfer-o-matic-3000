@@ -1,16 +1,23 @@
-name: Compiler l'exe Windows
+name: Compiler l'appli (Windows et Mac)
 
 # Se lance quand on publie une release sur GitHub, ou à la main (onglet Actions).
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      cible:
+        description: "Quelle version compiler ?"
+        type: choice
+        options: [tout, windows, mac]
+        default: tout
 
 permissions:
   contents: write
 
 jobs:
   windows:
+    if: github.event_name == 'release' || inputs.cible != 'mac'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,3 +78,55 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" TRANSFER-O-MATIC-3000-windows.zip --clobber
+
+  mac:
+    if: github.event_name == 'release' || inputs.cible != 'windows'
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: ffmpeg deja compile ?
+        id: ff
+        uses: actions/cache@v4
+        with:
+          path: bin
+          key: ffmpeg-mac-${{ hashFiles('outils_mac/ffmpeg.sh') }}
+
+      - name: ffmpeg (Apple Silicon + Intel)
+        if: steps.ff.outputs.cache-hit != 'true'
+        run: |
+          which nasm || brew install nasm
+          outils_mac/ffmpeg.sh
+
+      - name: Fabrication de l'appli
+        run: outils_mac/compiler.sh
+
+      - name: Garder le zip (lancement manuel)
+        uses: actions/upload-artifact@v4
+        with:
+          name: TRANSFER-O-MATIC-3000-mac
+          path: TRANSFER-O-MATIC-3000-mac.zip
+
+      - name: Essai complet avec de fausses cartes
+        run: python outils_mac/essai.py captures
+
+      - name: Essai de l'appli compilee
+        run: outils_mac/essai_app.sh captures
+
+      - name: Captures de l'essai
+        if: always() && github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: captures-mac
+          path: captures
+
+      - name: Ajouter le zip a la release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" TRANSFER-O-MATIC-3000-mac.zip --clobber

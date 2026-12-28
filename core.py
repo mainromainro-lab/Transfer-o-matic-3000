@@ -10,8 +10,12 @@ import os, sys, json, time, hashlib, shutil, subprocess, threading, re, base64, 
 from datetime import datetime, timedelta, timezone
 import appareil
 
+MAC = sys.platform == "darwin"
+if MAC:
+    import macos
+
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.8-beta"
+VERSION = "0.7.9-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}
@@ -29,14 +33,16 @@ CHUNK = 8 * 1024 * 1024
 
 # ---------------------------------------------------------------- chemins & outils
 def app_dir():
-    base = os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
+    base = os.path.expanduser("~/Library/Application Support") if MAC else \
+        os.environ.get("APPDATA") or os.path.join(os.path.expanduser("~"), ".config")
     d = os.path.join(base, APP_NAME)
     os.makedirs(d, exist_ok=True)
     return d
 
 
 def cache_dir():
-    base = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), ".cache")
+    base = os.path.expanduser("~/Library/Caches") if MAC else \
+        os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), ".cache")
     d = os.path.join(base, APP_NAME, "vignettes")
     os.makedirs(d, exist_ok=True)
     return d
@@ -194,8 +200,10 @@ def list_drives():
                 continue
             out.append({"root": root, "letter": letter + ":", "label": label.value or "Sans nom",
                         "serial": f"{serial.value:08X}", "removable": dtype == 2, "dcim": has_dcim})
-    else:  # macOS / Linux : volumes montés
-        for base in ("/Volumes", "/media", "/run/media"):
+    elif MAC:
+        out = macos.list_volumes()
+    else:  # Linux : volumes montés
+        for base in ("/media", "/run/media"):
             if not os.path.isdir(base):
                 continue
             for dirpath, dirs, _ in os.walk(base):
@@ -357,10 +365,14 @@ def retime(m, mode):
 
 
 def scan_source(root, cfg, index, progress=None):
+    if MAC:
+        macos.check_access(root)
     files = []
     for dirpath, dirs, names in os.walk(root):
         dirs[:] = [d for d in dirs if not d.startswith(".") and d.upper() not in ("SYSTEM VOLUME INFORMATION", "$RECYCLE.BIN", "MISC", DEPOT_NAME.upper())]
         for n in names:
+            if n.startswith("._"):   # double fantôme laissé par un Mac sur les cartes, pas une vidéo
+                continue
             ext = os.path.splitext(n)[1].lower()
             if ext in VIDEO_EXT or ext in PHOTO_EXT:
                 files.append(os.path.join(dirpath, n))
@@ -886,7 +898,7 @@ class Copier:
         self._stop.set()
 
     def start(self):
-        threading.Thread(target=self._run, daemon=True).start()
+        threading.Thread(target=macos.awake(self._run) if MAC else self._run, daemon=True).start()
 
     def _hash_copy(self, src, part):
         h = hashlib.sha256()
@@ -1165,6 +1177,8 @@ class Depot:
             base = self.base()
             self.cfg.data["depot"] = ""   # dépôt vide : il suivra le dossier des rushs s'il change
             self.cfg.save()
+            if MAC and base and os.path.basename(base) == DEPOT_NAME:
+                macos.clean_junk(base)
             try:
                 os.rmdir(base)          # seulement s'il est vide
             except OSError:
@@ -1183,6 +1197,8 @@ class Depot:
                     os.remove(p)
             except OSError:
                 pass
+        if MAC:
+            macos.clean_junk(d["dir"])
         for dirpath, dirs, files in os.walk(d["dir"], topdown=False):
             if dirpath == d["dir"]:
                 continue

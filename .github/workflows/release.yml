@@ -11,6 +11,10 @@ on:
         type: choice
         options: [tout, windows, mac]
         default: tout
+      brouillon:
+        description: "Tag d'une release en brouillon ou recevoir le zip Mac (vide : aucun)"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -144,7 +148,8 @@ jobs:
           retention-days: 5
 
       - name: Ajouter le zip a la release
-        if: github.event_name == 'release'
+        if: github.event_name == 'release' || inputs.brouillon != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" TRANSFER-O-MATIC-3000-mac.zip --clobber
+          TAG: ${{ github.event.release.tag_name || inputs.brouillon }}
+        run: gh release upload "$TAG" TRANSFER-O-MATIC-3000-mac.zip --clobber

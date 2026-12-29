@@ -15,7 +15,7 @@ if MAC:
     import macos
 
 APP_NAME = "TransferOMatic"
-VERSION = "0.7.9-beta"
+VERSION = "0.7.10-beta"
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".avi", ".mkv", ".mts", ".insv", ".360"}
 PHOTO_EXT = {".jpg", ".jpeg", ".png", ".dng", ".heic", ".insp", ".raw"}
 SIDE_EXT = {".lrf", ".lrv", ".thm", ".srt", ".osd", ".log", ".txt", ".bin"}
